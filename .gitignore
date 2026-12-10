@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.env*
+*.pem
+.sites-runtime/
+.wrangler/
+outputs/

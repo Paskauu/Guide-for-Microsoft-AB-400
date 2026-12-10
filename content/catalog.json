@@ -1,0 +1,1472 @@
+{
+  "modules": [
+    {
+      "id": "M01",
+      "title": "Dataverse foundations",
+      "minutes": 240,
+      "summary": "Model a purchase request in Dataverse. Learn how tables, relationships, ownership and solutions affect the apps that use the data.",
+      "lessons": [
+        {
+          "id": "M01.L01",
+          "title": "SharePoint lists and Dataverse",
+          "minutes": 45
+        },
+        {
+          "id": "M01.L02",
+          "title": "Dataverse tables, columns and keys",
+          "minutes": 50
+        },
+        {
+          "id": "M01.L03",
+          "title": "Relationships, ownership and access",
+          "minutes": 50
+        },
+        {
+          "id": "M01.L04",
+          "title": "Forms, views, business rules and solutions",
+          "minutes": 45
+        },
+        {
+          "id": "M01.L05",
+          "title": "Dataverse values and metadata",
+          "minutes": 50
+        }
+      ]
+    },
+    {
+      "id": "M02",
+      "title": "Power Platform architecture and security",
+      "minutes": 300,
+      "summary": "Decide where purchase data belongs, who can access it and which component should run each rule. Define how to verify the design.",
+      "lessons": [
+        {
+          "id": "M02.L01",
+          "title": "Choosing where each requirement runs",
+          "minutes": 60
+        },
+        {
+          "id": "M02.L02",
+          "title": "Where to store data and how to control access",
+          "minutes": 60
+        },
+        {
+          "id": "M02.L03",
+          "title": "Fixed business rules and agent design",
+          "minutes": 60
+        },
+        {
+          "id": "M02.L04",
+          "title": "Choosing an interface or extension",
+          "minutes": 60
+        },
+        {
+          "id": "M02.L05",
+          "title": "Integration contracts, monitoring and delivery",
+          "minutes": 60
+        }
+      ]
+    },
+    {
+      "id": "M03",
+      "title": "Dataverse APIs, HTTP, JSON and OAuth",
+      "minutes": 270,
+      "summary": "Read a Dataverse request, choose a client and diagnose failures by checking the operation, token, permissions and response.",
+      "lessons": [
+        {
+          "id": "M03.L01",
+          "title": "HTTP requests and JSON payloads",
+          "minutes": 45
+        },
+        {
+          "id": "M03.L02",
+          "title": "Dataverse Web API operations and metadata",
+          "minutes": 55
+        },
+        {
+          "id": "M03.L03",
+          "title": "OAuth, application users and access failures",
+          "minutes": 60
+        },
+        {
+          "id": "M03.L04",
+          "title": "Organization service and Dataverse SDKs",
+          "minutes": 55
+        },
+        {
+          "id": "M03.L05",
+          "title": "Retries, concurrency and uncertain writes",
+          "minutes": 55
+        }
+      ]
+    },
+    {
+      "id": "M04",
+      "title": "Cloud flows and Copilot Studio workflows",
+      "minutes": 275,
+      "summary": "Build a purchase flow that validates input, routes approvals and handles failures. Decide when to reuse a flow or call it from an agent.",
+      "lessons": [
+        {
+          "id": "M04.L01",
+          "title": "Expressions for purchase data",
+          "minutes": 50
+        },
+        {
+          "id": "M04.L02",
+          "title": "Flow control, failures and run history",
+          "minutes": 55
+        },
+        {
+          "id": "M04.L03",
+          "title": "Trigger filters, concurrency and retries",
+          "minutes": 55
+        },
+        {
+          "id": "M04.L04",
+          "title": "Child flows and Copilot Studio workflows",
+          "minutes": 60
+        },
+        {
+          "id": "M04.L05",
+          "title": "Service principal connections and flow ownership",
+          "minutes": 55
+        }
+      ]
+    },
+    {
+      "id": "M05",
+      "title": "Model-driven app scripting and commands",
+      "minutes": 265,
+      "summary": "Read JavaScript in a form handler, then work through event registration, data calls, commands and user feedback.",
+      "lessons": [
+        {
+          "id": "M05.L01",
+          "title": "JavaScript in a model-driven form handler",
+          "minutes": 60
+        },
+        {
+          "id": "M05.L02",
+          "title": "Form events and handler registration",
+          "minutes": 55
+        },
+        {
+          "id": "M05.L03",
+          "title": "Dataverse Web API calls in client scripts",
+          "minutes": 55
+        },
+        {
+          "id": "M05.L04",
+          "title": "Power Fx and JavaScript commands",
+          "minutes": 50
+        },
+        {
+          "id": "M05.L05",
+          "title": "Navigation, dialogs and notifications",
+          "minutes": 45
+        }
+      ]
+    },
+    {
+      "id": "M06",
+      "title": "Power Apps component framework",
+      "minutes": 280,
+      "summary": "Build up a reusable code component by reading its manifest and lifecycle. Follow how it receives data, returns changes and reaches a consuming app.",
+      "lessons": [
+        {
+          "id": "M06.L01",
+          "title": "PCF components and their manifests",
+          "minutes": 60
+        },
+        {
+          "id": "M06.L02",
+          "title": "TypeScript interfaces and the PCF lifecycle",
+          "minutes": 60
+        },
+        {
+          "id": "M06.L03",
+          "title": "PCF inputs, outputs and host updates",
+          "minutes": 55
+        },
+        {
+          "id": "M06.L04",
+          "title": "PCF Device, Utility and Web API methods",
+          "minutes": 55
+        },
+        {
+          "id": "M06.L05",
+          "title": "Building, packaging and deploying PCF components",
+          "minutes": 50
+        }
+      ]
+    },
+    {
+      "id": "M07",
+      "title": "Building Power Apps code apps",
+      "minutes": 285,
+      "summary": "Read a small code app, then connect it to Dataverse, flows and agents. Follow what the generated models and methods expect.",
+      "lessons": [
+        {
+          "id": "M07.L01",
+          "title": "Code app architecture and interface state",
+          "minutes": 55
+        },
+        {
+          "id": "M07.L02",
+          "title": "Connections, data sources and generated services",
+          "minutes": 50
+        },
+        {
+          "id": "M07.L03",
+          "title": "Dataverse tables, records and metadata in code apps",
+          "minutes": 60
+        },
+        {
+          "id": "M07.L04",
+          "title": "Dataverse actions and functions in code apps",
+          "minutes": 55
+        },
+        {
+          "id": "M07.L05",
+          "title": "Flows, agents and settings in code apps",
+          "minutes": 65
+        }
+      ]
+    },
+    {
+      "id": "M08",
+      "title": "Deploying and troubleshooting code apps",
+      "minutes": 275,
+      "summary": "Publish and share a code app, then use browser and platform evidence to diagnose access, runtime and performance problems.",
+      "lessons": [
+        {
+          "id": "M08.L01",
+          "title": "Packaging, publishing and sharing code apps",
+          "minutes": 55
+        },
+        {
+          "id": "M08.L02",
+          "title": "Content Security Policy for code apps",
+          "minutes": 50
+        },
+        {
+          "id": "M08.L03",
+          "title": "Application Insights and monitoring signals",
+          "minutes": 55
+        },
+        {
+          "id": "M08.L04",
+          "title": "Diagnosing failures with Monitor and browser tools",
+          "minutes": 60
+        },
+        {
+          "id": "M08.L05",
+          "title": "Measuring and improving code app performance",
+          "minutes": 55
+        }
+      ]
+    },
+    {
+      "id": "M09",
+      "title": "Dataverse plug-ins",
+      "minutes": 270,
+      "summary": "Read a C# plug-in and decide where to register it. Use the execution context, row images and trace logs to explain its behavior.",
+      "lessons": [
+        {
+          "id": "M09.L01",
+          "title": "Server-side rules and the Dataverse event pipeline",
+          "minutes": 50
+        },
+        {
+          "id": "M09.L02",
+          "title": "Execution context and C# for plug-ins",
+          "minutes": 55
+        },
+        {
+          "id": "M09.L03",
+          "title": "Entity images and state transitions",
+          "minutes": 55
+        },
+        {
+          "id": "M09.L04",
+          "title": "Organization service calls and plug-in errors",
+          "minutes": 60
+        },
+        {
+          "id": "M09.L05",
+          "title": "Plug-in registration and trace evidence",
+          "minutes": 50
+        }
+      ]
+    },
+    {
+      "id": "M10",
+      "title": "Dataverse custom APIs, business events and performance",
+      "minutes": 290,
+      "summary": "Design a named business operation and its events. Compare how API clients handle transactions, concurrency, bulk requests and background work.",
+      "lessons": [
+        {
+          "id": "M10.L01",
+          "title": "Custom API contracts and plug-in implementations",
+          "minutes": 55
+        },
+        {
+          "id": "M10.L02",
+          "title": "Business events and asynchronous subscribers",
+          "minutes": 50
+        },
+        {
+          "id": "M10.L03",
+          "title": "Web API, Organization service and Dataverse SDKs",
+          "minutes": 65
+        },
+        {
+          "id": "M10.L04",
+          "title": "Transactions, concurrency, bulk operations and retries",
+          "minutes": 65
+        },
+        {
+          "id": "M10.L05",
+          "title": "Dataverse background operations and failures",
+          "minutes": 55
+        }
+      ]
+    },
+    {
+      "id": "M11",
+      "title": "Azure Functions and managed identities",
+      "minutes": 270,
+      "summary": "Choose a trigger for purchase integration work. Follow both directions of managed identity and use logs to recover from failures.",
+      "lessons": [
+        {
+          "id": "M11.L01",
+          "title": "Azure Function workloads and execution boundaries",
+          "minutes": 50
+        },
+        {
+          "id": "M11.L02",
+          "title": "Timer, HTTP, queue and event triggers",
+          "minutes": 55
+        },
+        {
+          "id": "M11.L03",
+          "title": "Managed identity for calls to Dataverse",
+          "minutes": 60
+        },
+        {
+          "id": "M11.L04",
+          "title": "Managed identity for Dataverse plug-ins",
+          "minutes": 60
+        },
+        {
+          "id": "M11.L05",
+          "title": "Function diagnostics and recovery",
+          "minutes": 45
+        }
+      ]
+    },
+    {
+      "id": "M12",
+      "title": "Dataverse events and data synchronization",
+      "minutes": 290,
+      "summary": "Choose how an integration receives Dataverse events. Track changes, identify external rows and recover from conflicts or uncertain outcomes.",
+      "lessons": [
+        {
+          "id": "M12.L01",
+          "title": "Publishing Dataverse events and registering endpoints",
+          "minutes": 55
+        },
+        {
+          "id": "M12.L02",
+          "title": "Webhooks, Service Bus, Event Hubs and listeners",
+          "minutes": 55
+        },
+        {
+          "id": "M12.L03",
+          "title": "Change tracking and synchronization checkpoints",
+          "minutes": 60
+        },
+        {
+          "id": "M12.L04",
+          "title": "Alternate keys and UpsertRequest",
+          "minutes": 55
+        },
+        {
+          "id": "M12.L05",
+          "title": "Synchronization conflicts and integration recovery",
+          "minutes": 65
+        }
+      ]
+    },
+    {
+      "id": "M13",
+      "title": "Custom connectors and MCP servers",
+      "minutes": 290,
+      "summary": "Expose supplier operations through a custom connector or an MCP server. Define inputs, authentication, transformations and backend permissions.",
+      "lessons": [
+        {
+          "id": "M13.L01",
+          "title": "API definitions and custom connector contracts",
+          "minutes": 55
+        },
+        {
+          "id": "M13.L02",
+          "title": "Connector authentication and OpenAPI extensions",
+          "minutes": 60
+        },
+        {
+          "id": "M13.L03",
+          "title": "Connector policies and request transformations",
+          "minutes": 55
+        },
+        {
+          "id": "M13.L04",
+          "title": "Azure Function adapters and connector C# code",
+          "minutes": 60
+        },
+        {
+          "id": "M13.L05",
+          "title": "MCP tools, schemas and permissions",
+          "minutes": 60
+        }
+      ]
+    },
+    {
+      "id": "M14",
+      "title": "Foundry and Copilot Studio agent integrations",
+      "minutes": 285,
+      "summary": "Choose where an agent runs and which tools it can call. Check identity, data permissions, handoffs and the evidence behind an answer.",
+      "lessons": [
+        {
+          "id": "M14.L01",
+          "title": "Choosing Foundry or Copilot Studio",
+          "minutes": 50
+        },
+        {
+          "id": "M14.L02",
+          "title": "Foundry agents and Power Platform MCP tools",
+          "minutes": 60
+        },
+        {
+          "id": "M14.L03",
+          "title": "Agent connections and workflow handoffs",
+          "minutes": 60
+        },
+        {
+          "id": "M14.L04",
+          "title": "Work IQ, Dataverse Ask and data permissions",
+          "minutes": 60
+        },
+        {
+          "id": "M14.L05",
+          "title": "Copilot Studio client library and conversation evidence",
+          "minutes": 55
+        }
+      ]
+    },
+    {
+      "id": "M15",
+      "title": "Application lifecycle management and solution delivery",
+      "minutes": 265,
+      "summary": "Prepare a solution for release. Track dependencies, target configuration, managed layers and the evidence that a deployment works.",
+      "lessons": [
+        {
+          "id": "M15.L01",
+          "title": "Solution dependencies and release inventory",
+          "minutes": 45
+        },
+        {
+          "id": "M15.L02",
+          "title": "Environment variables and target configuration",
+          "minutes": 50
+        },
+        {
+          "id": "M15.L03",
+          "title": "Solution layers, updates and upgrades",
+          "minutes": 55
+        },
+        {
+          "id": "M15.L04",
+          "title": "Power Platform pipelines and extension points",
+          "minutes": 60
+        },
+        {
+          "id": "M15.L05",
+          "title": "Build Tools, YAML and release evidence",
+          "minutes": 55
+        }
+      ]
+    },
+    {
+      "id": "M16",
+      "title": "Purchase request capstone and exam preparation",
+      "minutes": 285,
+      "summary": "Review the complete purchase design, diagnose two incidents and use your assessment history to decide what to study next.",
+      "lessons": [
+        {
+          "id": "M16.L01",
+          "title": "Capstone architecture for the purchase process",
+          "minutes": 55
+        },
+        {
+          "id": "M16.L02",
+          "title": "Reviewing the purchase interface and agent design",
+          "minutes": 60
+        },
+        {
+          "id": "M16.L03",
+          "title": "Diagnosing purchase logic and integration failures",
+          "minutes": 60
+        },
+        {
+          "id": "M16.L04",
+          "title": "Monitoring, security and release readiness",
+          "minutes": 65
+        },
+        {
+          "id": "M16.L05",
+          "title": "Reviewing mistakes and preparing for the exam",
+          "minutes": 45
+        }
+      ]
+    }
+  ],
+  "coverage": [
+    {
+      "id": "D1.1.01",
+      "topic": "Architecture",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#design-the-technical-architecture",
+      "primary": [
+        "M02.L01"
+      ],
+      "reinforcement": [
+        "M01.L01",
+        "M02.L05"
+      ]
+    },
+    {
+      "id": "D1.1.02",
+      "topic": "Authentication/authorization",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#design-the-technical-architecture",
+      "primary": [
+        "M02.L02"
+      ],
+      "reinforcement": [
+        "M03.L03",
+        "M04.L05"
+      ]
+    },
+    {
+      "id": "D1.1.03",
+      "topic": "Capabilities",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#design-the-technical-architecture",
+      "primary": [
+        "M02.L01"
+      ],
+      "reinforcement": [
+        "M01.L01",
+        "M01.L04"
+      ]
+    },
+    {
+      "id": "D1.1.04",
+      "topic": "Logic",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#design-the-technical-architecture",
+      "primary": [
+        "M02.L01"
+      ],
+      "reinforcement": [
+        "M01.L04"
+      ]
+    },
+    {
+      "id": "D1.1.05",
+      "topic": "Tables/connectors",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#design-the-technical-architecture",
+      "primary": [
+        "M02.L02"
+      ],
+      "reinforcement": [
+        "M01.L02"
+      ]
+    },
+    {
+      "id": "D1.1.06",
+      "topic": "Security",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#design-the-technical-architecture",
+      "primary": [
+        "M02.L02"
+      ],
+      "reinforcement": [
+        "M01.L03",
+        "M07.L02",
+        "M08.L02"
+      ]
+    },
+    {
+      "id": "D1.1.07",
+      "topic": "Determinism",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#design-the-technical-architecture",
+      "primary": [
+        "M02.L03"
+      ],
+      "reinforcement": [
+        "M04.L04"
+      ]
+    },
+    {
+      "id": "D1.1.08",
+      "topic": "UX selection",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#design-the-technical-architecture",
+      "primary": [
+        "M02.L04"
+      ],
+      "reinforcement": [
+        "M16.L02"
+      ]
+    },
+    {
+      "id": "D1.1.09",
+      "topic": "Agent platform",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#design-the-technical-architecture",
+      "primary": [
+        "M02.L03"
+      ],
+      "reinforcement": [
+        "M14.L01",
+        "M16.L02"
+      ]
+    },
+    {
+      "id": "D1.2.01",
+      "topic": "Reuse",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#design-solution-components",
+      "primary": [
+        "M02.L04"
+      ],
+      "reinforcement": [
+        "M05.L01",
+        "M06.L01"
+      ]
+    },
+    {
+      "id": "D1.2.02",
+      "topic": "Connectors/MCP",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#design-solution-components",
+      "primary": [
+        "M13.L01",
+        "M13.L05"
+      ],
+      "reinforcement": [
+        "M02.L03"
+      ]
+    },
+    {
+      "id": "D1.2.03",
+      "topic": "Dataverse",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#design-solution-components",
+      "primary": [
+        "M09.L01",
+        "M10.L01"
+      ],
+      "reinforcement": [
+        "M02.L01"
+      ]
+    },
+    {
+      "id": "D1.2.04",
+      "topic": "Flows/workflows",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#design-solution-components",
+      "primary": [
+        "M02.L01",
+        "M04.L04"
+      ],
+      "reinforcement": [
+        "M04.L02"
+      ]
+    },
+    {
+      "id": "D1.2.05",
+      "topic": "Integrations",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#design-solution-components",
+      "primary": [
+        "M02.L05"
+      ],
+      "reinforcement": [
+        "M11.L01",
+        "M12.L02"
+      ]
+    },
+    {
+      "id": "D1.2.06",
+      "topic": "Interfaces",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#design-solution-components",
+      "primary": [
+        "M02.L04"
+      ],
+      "reinforcement": [
+        "M07.L01"
+      ]
+    },
+    {
+      "id": "D1.2.07",
+      "topic": "Agents",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#design-solution-components",
+      "primary": [
+        "M02.L03"
+      ],
+      "reinforcement": [
+        "M14.L01",
+        "M14.L02"
+      ]
+    },
+    {
+      "id": "D1.2.08",
+      "topic": "Monitoring/alerts",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#design-solution-components",
+      "primary": [
+        "M02.L05"
+      ],
+      "reinforcement": [
+        "M08.L03",
+        "M16.L04"
+      ]
+    },
+    {
+      "id": "D1.3.01",
+      "topic": "Dependencies",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#implement-application-lifecycle-management-alm",
+      "primary": [
+        "M15.L01"
+      ],
+      "reinforcement": [
+        "M06.L05",
+        "M15.L04"
+      ]
+    },
+    {
+      "id": "D1.3.02",
+      "topic": "Variables",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#implement-application-lifecycle-management-alm",
+      "primary": [
+        "M15.L02"
+      ],
+      "reinforcement": [
+        "M07.L05",
+        "M15.L04"
+      ]
+    },
+    {
+      "id": "D1.3.03",
+      "topic": "Layers",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#implement-application-lifecycle-management-alm",
+      "primary": [
+        "M15.L03"
+      ],
+      "reinforcement": [
+        "M15.L01"
+      ]
+    },
+    {
+      "id": "D1.3.04",
+      "topic": "Pipelines",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#implement-application-lifecycle-management-alm",
+      "primary": [
+        "M15.L04"
+      ],
+      "reinforcement": [
+        "M15.L05"
+      ]
+    },
+    {
+      "id": "D1.3.05",
+      "topic": "CI/CD",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#implement-application-lifecycle-management-alm",
+      "primary": [
+        "M15.L05"
+      ],
+      "reinforcement": []
+    },
+    {
+      "id": "D2.1.01",
+      "topic": "Client API",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#apply-business-logic-in-model-driven-apps-by-using-client-scripting",
+      "primary": [
+        "M05.L01"
+      ],
+      "reinforcement": [
+        "M05.L02",
+        "M05.L05"
+      ]
+    },
+    {
+      "id": "D2.1.02",
+      "topic": "Event handlers",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#apply-business-logic-in-model-driven-apps-by-using-client-scripting",
+      "primary": [
+        "M05.L02"
+      ],
+      "reinforcement": []
+    },
+    {
+      "id": "D2.1.03",
+      "topic": "Web API",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#apply-business-logic-in-model-driven-apps-by-using-client-scripting",
+      "primary": [
+        "M05.L03"
+      ],
+      "reinforcement": [
+        "M03.L01"
+      ]
+    },
+    {
+      "id": "D2.1.04",
+      "topic": "Commands",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#apply-business-logic-in-model-driven-apps-by-using-client-scripting",
+      "primary": [
+        "M05.L04"
+      ],
+      "reinforcement": []
+    },
+    {
+      "id": "D2.1.05",
+      "topic": "Navigation/notifications",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#apply-business-logic-in-model-driven-apps-by-using-client-scripting",
+      "primary": [
+        "M05.L05"
+      ],
+      "reinforcement": []
+    },
+    {
+      "id": "D2.2.01",
+      "topic": "Lifecycle",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#create-pcf-code-components",
+      "primary": [
+        "M06.L02"
+      ],
+      "reinforcement": [
+        "M06.L03"
+      ]
+    },
+    {
+      "id": "D2.2.02",
+      "topic": "Manifest",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#create-pcf-code-components",
+      "primary": [
+        "M06.L01"
+      ],
+      "reinforcement": [
+        "M06.L04"
+      ]
+    },
+    {
+      "id": "D2.2.03",
+      "topic": "Interfaces",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#create-pcf-code-components",
+      "primary": [
+        "M06.L02",
+        "M06.L03"
+      ],
+      "reinforcement": []
+    },
+    {
+      "id": "D2.2.04",
+      "topic": "Packaging",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#create-pcf-code-components",
+      "primary": [
+        "M06.L05"
+      ],
+      "reinforcement": []
+    },
+    {
+      "id": "D2.2.05",
+      "topic": "Device/Utility/API",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#create-pcf-code-components",
+      "primary": [
+        "M06.L04"
+      ],
+      "reinforcement": []
+    },
+    {
+      "id": "D2.3.01",
+      "topic": "Connections",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#build-power-apps-code-apps",
+      "primary": [
+        "M07.L02"
+      ],
+      "reinforcement": [
+        "M07.L01"
+      ]
+    },
+    {
+      "id": "D2.3.02",
+      "topic": "Tables",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#build-power-apps-code-apps",
+      "primary": [
+        "M07.L03"
+      ],
+      "reinforcement": [
+        "M01.L02",
+        "M07.L01"
+      ]
+    },
+    {
+      "id": "D2.3.03",
+      "topic": "Tables/metadata",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#build-power-apps-code-apps",
+      "primary": [
+        "M07.L03"
+      ],
+      "reinforcement": [
+        "M01.L05",
+        "M03.L02"
+      ]
+    },
+    {
+      "id": "D2.3.04",
+      "topic": "Actions/functions",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#build-power-apps-code-apps",
+      "primary": [
+        "M07.L04"
+      ],
+      "reinforcement": [
+        "M03.L02"
+      ]
+    },
+    {
+      "id": "D2.3.05",
+      "topic": "Flows",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#build-power-apps-code-apps",
+      "primary": [
+        "M07.L05"
+      ],
+      "reinforcement": []
+    },
+    {
+      "id": "D2.3.06",
+      "topic": "Agents",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#build-power-apps-code-apps",
+      "primary": [
+        "M07.L05"
+      ],
+      "reinforcement": []
+    },
+    {
+      "id": "D2.3.07",
+      "topic": "Variables",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#build-power-apps-code-apps",
+      "primary": [
+        "M07.L05"
+      ],
+      "reinforcement": []
+    },
+    {
+      "id": "D2.4.01",
+      "topic": "CSP",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#deploy-and-manage-power-apps-code-apps",
+      "primary": [
+        "M08.L02"
+      ],
+      "reinforcement": []
+    },
+    {
+      "id": "D2.4.02",
+      "topic": "Telemetry",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#deploy-and-manage-power-apps-code-apps",
+      "primary": [
+        "M08.L03"
+      ],
+      "reinforcement": []
+    },
+    {
+      "id": "D2.4.03",
+      "topic": "Distribution",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#deploy-and-manage-power-apps-code-apps",
+      "primary": [
+        "M08.L01"
+      ],
+      "reinforcement": []
+    },
+    {
+      "id": "D2.4.04",
+      "topic": "Troubleshooting",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#deploy-and-manage-power-apps-code-apps",
+      "primary": [
+        "M08.L04"
+      ],
+      "reinforcement": []
+    },
+    {
+      "id": "D2.4.05",
+      "topic": "Optimization",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#deploy-and-manage-power-apps-code-apps",
+      "primary": [
+        "M08.L05"
+      ],
+      "reinforcement": []
+    },
+    {
+      "id": "D3.1.01",
+      "topic": "Pipeline",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#create-a-dataverse-plug-in",
+      "primary": [
+        "M09.L01"
+      ],
+      "reinforcement": [
+        "M09.L05"
+      ]
+    },
+    {
+      "id": "D3.1.02",
+      "topic": "Context",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#create-a-dataverse-plug-in",
+      "primary": [
+        "M09.L02"
+      ],
+      "reinforcement": [
+        "M09.L03"
+      ]
+    },
+    {
+      "id": "D3.1.03",
+      "topic": "Logic",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#create-a-dataverse-plug-in",
+      "primary": [
+        "M09.L03"
+      ],
+      "reinforcement": [
+        "M09.L01",
+        "M09.L04"
+      ]
+    },
+    {
+      "id": "D3.1.04",
+      "topic": "Images",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#create-a-dataverse-plug-in",
+      "primary": [
+        "M09.L03"
+      ],
+      "reinforcement": [
+        "M09.L05"
+      ]
+    },
+    {
+      "id": "D3.1.05",
+      "topic": "Organization service",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#create-a-dataverse-plug-in",
+      "primary": [
+        "M09.L04"
+      ],
+      "reinforcement": [
+        "M03.L04"
+      ]
+    },
+    {
+      "id": "D3.1.06",
+      "topic": "Performance",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#create-a-dataverse-plug-in",
+      "primary": [
+        "M09.L04"
+      ],
+      "reinforcement": [
+        "M09.L03",
+        "M10.L04"
+      ]
+    },
+    {
+      "id": "D3.1.07",
+      "topic": "API message",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#create-a-dataverse-plug-in",
+      "primary": [
+        "M10.L01"
+      ],
+      "reinforcement": [
+        "M10.L02"
+      ]
+    },
+    {
+      "id": "D3.1.08",
+      "topic": "Registration",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#create-a-dataverse-plug-in",
+      "primary": [
+        "M09.L05"
+      ],
+      "reinforcement": [
+        "M12.L01"
+      ]
+    },
+    {
+      "id": "D3.1.09",
+      "topic": "API implementation",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#create-a-dataverse-plug-in",
+      "primary": [
+        "M10.L01"
+      ],
+      "reinforcement": []
+    },
+    {
+      "id": "D3.1.10",
+      "topic": "Business events",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#create-a-dataverse-plug-in",
+      "primary": [
+        "M10.L02"
+      ],
+      "reinforcement": []
+    },
+    {
+      "id": "D3.1.11",
+      "topic": "Managed identity",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#create-a-dataverse-plug-in",
+      "primary": [
+        "M11.L04"
+      ],
+      "reinforcement": []
+    },
+    {
+      "id": "D3.2.01",
+      "topic": "Web API",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#perform-operations-by-using-platform-apis",
+      "primary": [
+        "M03.L02"
+      ],
+      "reinforcement": [
+        "M05.L03",
+        "M07.L03"
+      ]
+    },
+    {
+      "id": "D3.2.02",
+      "topic": "Organization service",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#perform-operations-by-using-platform-apis",
+      "primary": [
+        "M10.L03"
+      ],
+      "reinforcement": [
+        "M03.L04",
+        "M09.L04"
+      ]
+    },
+    {
+      "id": "D3.2.03",
+      "topic": "Retry",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#perform-operations-by-using-platform-apis",
+      "primary": [
+        "M03.L05"
+      ],
+      "reinforcement": [
+        "M10.L04",
+        "M04.L03"
+      ]
+    },
+    {
+      "id": "D3.2.04",
+      "topic": "Performance/concurrency",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#perform-operations-by-using-platform-apis",
+      "primary": [
+        "M10.L04"
+      ],
+      "reinforcement": [
+        "M08.L05",
+        "M10.L05"
+      ]
+    },
+    {
+      "id": "D3.2.05",
+      "topic": "OAuth",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#perform-operations-by-using-platform-apis",
+      "primary": [
+        "M03.L03"
+      ],
+      "reinforcement": [
+        "M10.L03",
+        "M11.L03"
+      ]
+    },
+    {
+      "id": "D3.2.06",
+      "topic": "Background",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#perform-operations-by-using-platform-apis",
+      "primary": [
+        "M10.L05"
+      ],
+      "reinforcement": [
+        "M03.L05"
+      ]
+    },
+    {
+      "id": "D3.2.07",
+      "topic": ".NET/Python SDKs",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#perform-operations-by-using-platform-apis",
+      "primary": [
+        "M10.L03"
+      ],
+      "reinforcement": [
+        "M03.L04",
+        "M11.L03"
+      ]
+    },
+    {
+      "id": "D3.3.01",
+      "topic": "Long-running",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#process-workloads-by-using-microsoft-azure-functions",
+      "primary": [
+        "M11.L01"
+      ],
+      "reinforcement": [
+        "M11.L05"
+      ]
+    },
+    {
+      "id": "D3.3.02",
+      "topic": "Triggers",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#process-workloads-by-using-microsoft-azure-functions",
+      "primary": [
+        "M11.L02"
+      ],
+      "reinforcement": [
+        "M11.L05"
+      ]
+    },
+    {
+      "id": "D3.3.03",
+      "topic": "Identities",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#process-workloads-by-using-microsoft-azure-functions",
+      "primary": [
+        "M11.L03"
+      ],
+      "reinforcement": [
+        "M11.L05"
+      ]
+    },
+    {
+      "id": "D3.4.01",
+      "topic": "Expressions",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#configure-power-automate-cloud-flows-and-copilot-studio-workflows",
+      "primary": [
+        "M04.L01"
+      ],
+      "reinforcement": []
+    },
+    {
+      "id": "D3.4.02",
+      "topic": "Control",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#configure-power-automate-cloud-flows-and-copilot-studio-workflows",
+      "primary": [
+        "M04.L02"
+      ],
+      "reinforcement": []
+    },
+    {
+      "id": "D3.4.03",
+      "topic": "Triggers/retry",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#configure-power-automate-cloud-flows-and-copilot-studio-workflows",
+      "primary": [
+        "M04.L03"
+      ],
+      "reinforcement": []
+    },
+    {
+      "id": "D3.4.04",
+      "topic": "Child flows",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#configure-power-automate-cloud-flows-and-copilot-studio-workflows",
+      "primary": [
+        "M04.L04"
+      ],
+      "reinforcement": []
+    },
+    {
+      "id": "D3.4.05",
+      "topic": "Service principals",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#configure-power-automate-cloud-flows-and-copilot-studio-workflows",
+      "primary": [
+        "M04.L05"
+      ],
+      "reinforcement": [
+        "M03.L03"
+      ]
+    },
+    {
+      "id": "D3.5.01",
+      "topic": "MCP",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#build-microsoft-foundry-agents-by-using-code-that-integrates-with-the-microsoft-power-platform",
+      "primary": [
+        "M14.L02"
+      ],
+      "reinforcement": [
+        "M13.L05"
+      ]
+    },
+    {
+      "id": "D3.5.02",
+      "topic": "Copilot connection",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#build-microsoft-foundry-agents-by-using-code-that-integrates-with-the-microsoft-power-platform",
+      "primary": [
+        "M14.L03"
+      ],
+      "reinforcement": [
+        "M14.L05"
+      ]
+    },
+    {
+      "id": "D3.5.03",
+      "topic": "Work IQ",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#build-microsoft-foundry-agents-by-using-code-that-integrates-with-the-microsoft-power-platform",
+      "primary": [
+        "M14.L04"
+      ],
+      "reinforcement": []
+    },
+    {
+      "id": "D3.5.04",
+      "topic": "Client library",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#build-microsoft-foundry-agents-by-using-code-that-integrates-with-the-microsoft-power-platform",
+      "primary": [
+        "M14.L05"
+      ],
+      "reinforcement": []
+    },
+    {
+      "id": "D4.1.01",
+      "topic": "Notification service",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#publish-and-consume-dataverse-events",
+      "primary": [
+        "M12.L01"
+      ],
+      "reinforcement": []
+    },
+    {
+      "id": "D4.1.02",
+      "topic": "Registration",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#publish-and-consume-dataverse-events",
+      "primary": [
+        "M12.L01"
+      ],
+      "reinforcement": []
+    },
+    {
+      "id": "D4.1.03",
+      "topic": "Event endpoints",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#publish-and-consume-dataverse-events",
+      "primary": [
+        "M12.L02"
+      ],
+      "reinforcement": [
+        "M12.L01"
+      ]
+    },
+    {
+      "id": "D4.1.04",
+      "topic": "Listeners",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#publish-and-consume-dataverse-events",
+      "primary": [
+        "M12.L02"
+      ],
+      "reinforcement": [
+        "M11.L02",
+        "M12.L05"
+      ]
+    },
+    {
+      "id": "D4.2.01",
+      "topic": "Tracking",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#implement-synchronization-for-dataverse-data",
+      "primary": [
+        "M12.L03"
+      ],
+      "reinforcement": [
+        "M12.L05"
+      ]
+    },
+    {
+      "id": "D4.2.02",
+      "topic": "Keys",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#implement-synchronization-for-dataverse-data",
+      "primary": [
+        "M12.L04"
+      ],
+      "reinforcement": [
+        "M12.L05"
+      ]
+    },
+    {
+      "id": "D4.2.03",
+      "topic": "Upsert",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#implement-synchronization-for-dataverse-data",
+      "primary": [
+        "M12.L04"
+      ],
+      "reinforcement": [
+        "M12.L05"
+      ]
+    },
+    {
+      "id": "D4.3.01",
+      "topic": "Authentication",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#create-custom-connectors",
+      "primary": [
+        "M13.L02"
+      ],
+      "reinforcement": []
+    },
+    {
+      "id": "D4.3.02",
+      "topic": "Policies",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#create-custom-connectors",
+      "primary": [
+        "M13.L03"
+      ],
+      "reinforcement": []
+    },
+    {
+      "id": "D4.3.03",
+      "topic": "Definition import",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#create-custom-connectors",
+      "primary": [
+        "M13.L01"
+      ],
+      "reinforcement": []
+    },
+    {
+      "id": "D4.3.04",
+      "topic": "Azure",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#create-custom-connectors",
+      "primary": [
+        "M13.L01"
+      ],
+      "reinforcement": [
+        "M13.L04"
+      ]
+    },
+    {
+      "id": "D4.3.05",
+      "topic": "Function",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#create-custom-connectors",
+      "primary": [
+        "M13.L04"
+      ],
+      "reinforcement": [
+        "M11.L01"
+      ]
+    },
+    {
+      "id": "D4.3.06",
+      "topic": "OpenAPI",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#create-custom-connectors",
+      "primary": [
+        "M13.L02"
+      ],
+      "reinforcement": [
+        "M13.L03"
+      ]
+    },
+    {
+      "id": "D4.3.07",
+      "topic": "Transformation",
+      "source": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ab-400#create-custom-connectors",
+      "primary": [
+        "M13.L04"
+      ],
+      "reinforcement": [
+        "M13.L03"
+      ]
+    }
+  ]
+}
