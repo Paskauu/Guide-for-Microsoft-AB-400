@@ -1,8 +1,6 @@
 "use client";
 import { useState, useEffect, useMemo, useRef } from "react";
-import type {CSSProperties} from 'react';
 import {
-  BookOpen,
   LayoutDashboard,
   Route,
   ClipboardCheck,
@@ -31,6 +29,8 @@ import {useDialogFocus,useSmallScreen} from './accessibility';
 import ProgressTrend from './progress-trend';
 import ComparisonPractice from './comparison-practice';
 import {moduleCompletionReady} from '../lib/study-view';
+import { GuidedPilot, StudyHome } from './guided-pilot';
+import { pilotLessonId, pilotNextLessonId, pilotStepHref, pilotSteps } from '../content/guided-pilot';
 type Coverage = {
   id: string;
   topic: string;
@@ -74,25 +74,7 @@ export default function Workbench({
       act({ type: "pause" }, { background: true });
     previousRoute.current = route;
   }, [route, state, act]);
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setSearchOpen(false);
-        setMobile(false);
-      }
-      if (
-        e.key === "/" &&
-        !(e.target instanceof HTMLInputElement) &&
-        !(e.target instanceof HTMLTextAreaElement)
-      ) {
-        e.preventDefault();
-        setMobile(false);
-        setSearchOpen(true);
-      }
-    };
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, []);
+
   useEffect(() => {
     const read = () => {
       const parsed=parseStudyRoute(location.hash);
@@ -113,18 +95,7 @@ export default function Workbench({
     media.addEventListener("change", apply);
     return () => media.removeEventListener("change", apply);
   }, [state?.theme]);
-  useEffect(() => {
-    window.history.scrollRestoration = "manual";
-    if (!loaded) return;
-    const frame = requestAnimationFrame(() => {
-      if (section)
-        document
-          .getElementById(section)
-          ?.scrollIntoView({ block: "start", behavior: "instant" });
-      else window.scrollTo({ top: 0, behavior: "instant" });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [route, section, loaded]);
+
   const go = async (r: string) => {
     const latestAttempt = readState()?.activeAttempt;
     if (
@@ -144,6 +115,28 @@ export default function Workbench({
     lesson = lessons.find((l) => l.id === id);
   const plannedLesson=modules.some(m=>m.lessons.some(l=>l.id===id));
   const kind=(routeKind==='module'&&!mod)||(routeKind==='lesson'&&!plannedLesson)?'not-found':routeKind;
+  const isPilot = kind === 'lesson' && lesson?.id === pilotLessonId;
+  const pilotStep = isPilot ? (section ? pilotSteps.find(step => step.id === section) : pilotSteps[0]) : undefined;
+  const inGuidedView = kind === 'home' || !!pilotStep;
+  const pilotNextLesson = lessons.find(l => l.id === pilotNextLessonId)!;
+  const referenceSections = lesson?.sections.filter(s => !isPilot || !pilotSteps.some(step => step.id === s.id));
+  useEffect(() => {
+    window.history.scrollRestoration = "manual";
+    if (!loaded) return;
+    const frame = requestAnimationFrame(() => {
+      if (pilotStep) {
+        document.getElementById(pilotStep.id)?.focus({ preventScroll: true });
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      } else if (section) {
+        const target = document.getElementById(section);
+        if (isPilot) target?.focus({ preventScroll: true });
+        target?.scrollIntoView({ block: 'start', behavior: 'instant' });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [route, section, pilotStep, isPilot, loaded]);
   const done = state?.studiedLessonIds || [],
     completed = state?.completedModuleIds || [],
     history = state?.history || [];
@@ -152,9 +145,12 @@ export default function Workbench({
     [lessons, query,enrichments],
   );
   const reading = state?.readingPosition;
-  const next = (reading
-    ? lessons.find((l) => l.id === reading.lessonId)
-    : lessons.find((l) => !done.includes(l.id)))??lessons[0];
+  const savedLesson = lessons.find(l => l.id === reading?.lessonId);
+  const savedSection = savedLesson?.sections.find(s => s.id === reading?.sectionId);
+  const resume = savedLesson && savedSection ? {
+    href: `#lesson/${savedLesson.id}/${savedSection.id}`,
+    title: savedSection.title,
+  } : undefined;
   const getTitle = () =>
     kind === "lesson"
       ? lesson?.title
@@ -162,7 +158,7 @@ export default function Workbench({
         ? mod?.title
         : (
             {
-              home: "Your study space",
+              home: "Study",
               path: "Learning path",
               practice: "Practice & mock exams",
               progress: "Progress & review",
@@ -172,7 +168,7 @@ export default function Workbench({
             } as Record<string, string>
           )[kind] || "Your study space";
   return (
-    <div className="app-shell">
+    <div className={inGuidedView ? 'app-shell pilot-shell' : 'app-shell'}>
       <a
         className="skip"
         href="#main-content"
@@ -207,7 +203,7 @@ export default function Workbench({
         <div className="sidebar-label">WORKSPACE</div>
         <nav aria-label="Main navigation">
           {([
-            [LayoutDashboard, "home", "Overview"],
+            [LayoutDashboard, "home", "Study"],
             [Route, "path", "Learning path"],
             [ClipboardCheck, "practice", "Practice"],
             [ChartNoAxesCombined, "progress", "Progress & review"],
@@ -215,6 +211,7 @@ export default function Workbench({
             <button
               key={r}
               className={`nav-link ${kind === r ? "active" : ""}`}
+              aria-current={kind === r ? 'page' : undefined}
               onClick={() => go(r)}
             >
               <Icon size={19} />
@@ -304,7 +301,6 @@ export default function Workbench({
             >
               <Search size={17} />
               <span>Search the curriculum</span>
-              <kbd>/</kbd>
             </button>
             <button
               className="icon-button"
@@ -348,7 +344,7 @@ export default function Workbench({
         <main
           tabIndex={-1}
           id="main-content"
-          className={`main ${kind === "lesson" ? "reader-main" : ""}`}
+          className={`main ${kind === "lesson" ? "reader-main" : ""} ${inGuidedView ? 'pilot-main' : ''}`}
         >
           {!state ? (
             <div className="loading">
@@ -362,149 +358,7 @@ export default function Workbench({
             </div>
           ) : (
             <>
-              {kind === "home" && (
-                <>
-                  <div className="page-intro">
-                    <p className="eyebrow">
-                      A LITTLE PROGRESS, EVERY STUDY DAY
-                    </p>
-                    <h1>
-                      Build understanding.
-                      <br />
-                      <span>Then build confidence.</span>
-                    </h1>
-                    <p>
-                      Go beyond memorizing answers. Learn how Power Platform
-                      works,
-                      <br className="desktop" /> and why the right architectural
-                      decisions hold up.
-                    </p>
-                  </div>
-                  <div className="home-grid">
-                    <section className="continue-card">
-                      <div className="continue-meta">
-                        <span className="badge blue">YOUR NEXT CHAPTER</span>
-                        <span>
-                          <Clock size={14} />
-                          {next?.minutes || 45} min · take it at your pace
-                        </span>
-                      </div>
-                      <div className="continue-illustration" aria-hidden="true">
-                        <div className="node n1">APP</div>
-                        <div className="connector-line" />
-                        <div className="node n2">DATA</div>
-                        <div className="node n3">LOGIC</div>
-                        <div className="grid-dots" />
-                      </div>
-                      <p className="eyebrow">
-                        {next?.moduleId || "M01"} ·{" "}
-                        {state.readingPosition
-                          ? "CONTINUE LEARNING"
-                          : "START WITH THE FOUNDATIONS"}
-                      </p>
-                      <h2>
-                        {next?.title ||
-                          "From SharePoint Lists to Dataverse Concepts"}
-                      </h2>
-                      <p>
-                        {next?.outcome ||
-                          "Connect what you already know with the platform you are about to explore."}
-                      </p>
-                      <button
-                        className="button primary"
-                        onClick={() =>
-                          go(
-                            `lesson/${next?.id || "M01.L01"}/${state.readingPosition?.sectionId || next?.sections[0]?.id || ""}`,
-                          )
-                        }
-                      >
-                        {state.readingPosition
-                          ? "Continue lesson"
-                          : "Begin your first lesson"}
-                        <ArrowRight size={17} />
-                      </button>
-                    </section>
-                    <section className="journey-card">
-                      <p className="eyebrow">YOUR JOURNEY</p>
-                      <div
-                        className="progress-orbit"
-                        style={
-                          {
-                            "--progress": `${(done.length / 80) * 360}deg`,
-                          } as CSSProperties
-                        }
-                      >
-                        <div>
-                          <strong>
-                            {done.length}
-                            <span>/80</span>
-                          </strong>
-                          <small>lessons studied</small>
-                        </div>
-                      </div>
-                      <p>
-                        Good reasoning grows
-                        <br />
-                        one concept at a time.
-                      </p>
-                      <div className="journey-foot">
-                        <span>
-                          <b>{completed.length}</b> modules completed
-                        </span>
-                        <span>
-                          <b>{history.length}</b> finished attempts
-                        </span>
-                      </div>
-                    </section>
-                  </div>
-                  <section className="learning-section">
-                    <div className="section-heading">
-                      <div>
-                        <p className="eyebrow">THE BIG PICTURE</p>
-                        <h2>Your learning path</h2>
-                      </div>
-                      <button
-                        className="text-button"
-                        onClick={() => go("path")}
-                      >
-                        Explore all 16 modules
-                        <ArrowUpRight size={17} />
-                      </button>
-                    </div>
-                    <div className="path-preview">
-                      {modules.slice(0, 4).map((m, i) => (
-                        <button
-                          className="preview-row"
-                          key={m.id}
-                          onClick={() => go(`module/${m.id}`)}
-                        >
-                          <span className={`path-index color-${i}`}>
-                            {m.id.slice(1)}
-                          </span>
-                          <div>
-                            <h3>{m.title}</h3>
-                            <p>
-                              5 lessons ·{" "}
-                              {bankCounts[m.id]} module questions
-                            </p>
-                          </div>
-                          <ChevronRight size={18} />
-                        </button>
-                      ))}
-                    </div>
-                  </section>
-                  <div className="editorial-note">
-                    <BookOpen size={18} />
-                    <p>
-                      <strong>{lessons.length} of 80 lessons available.</strong>{" "}
-                      {lessons.length===80?'The complete planned path is available.':`${80-lessons.length} lessons remain in production.`}
-                      Available lessons and original questions have source
-                      references. The 50-question mock is a training choice, not
-                      a confirmed exam length.
-                    </p>
-                  </div>
-                </>
-              )}
+              {kind === "home" && <StudyHome resume={resume} nextLesson={pilotNextLesson} />}
               {kind === "path" && (
                 <>
                   <div className="page-heading">
@@ -723,8 +577,18 @@ export default function Workbench({
                   </details>
                 </>
               )}
-              {kind === "lesson" &&
-                (lesson ? (
+              {pilotStep && (
+                <GuidedPilot
+                  key={pilotStep.id}
+                  step={pilotStep}
+                  saved={reading?.lessonId === pilotLessonId && reading.sectionId === pilotStep.id}
+                  pending={pending > 0}
+                  savePlace={() => void act({ type: 'savePlace', lessonId: pilotLessonId, sectionId: pilotStep.id })}
+                  nextLesson={pilotNextLesson}
+                />
+              )}
+              {kind === "lesson" && !pilotStep &&
+                (lesson && referenceSections ? (
                   <div className="reader-layout">
                     <article className="lesson-article">
                       <button
@@ -737,6 +601,7 @@ export default function Workbench({
                         {lesson.id} · {lesson.minutes} MIN ESTIMATED
                       </p>
                       <h1>{lesson.title}</h1>
+                      {isPilot && <p className="callout neutral">Technical reference · <a href={pilotStepHref(pilotSteps[1].id)}>Return to the guided lesson</a></p>}
                       <p className="lesson-outcome">{lesson.outcome}</p>
                       <div className="lesson-source-label">
                         <span className="badge green">Available lesson</span>
@@ -749,10 +614,11 @@ export default function Workbench({
                         can study the examples without a Microsoft account or
                         environment.
                       </div>
-                      {lesson.sections.map((s, i) => (
+                      {referenceSections.map((s, i) => (
                         <section
                           className="lesson-section"
                           id={s.id}
+                          tabIndex={isPilot ? -1 : undefined}
                           key={s.id}
                         >
                           <div className="section-kicker">
@@ -827,7 +693,7 @@ export default function Workbench({
                       </section>
                       <section className="lesson-check-panel" aria-labelledby="lesson-check-title">
                         <p className="eyebrow">APPLY THIS LESSON · {lesson.id}</p>
-                        <h2 id="lesson-check-title">Check your understanding</h2>
+                        <h2 id="lesson-check-title" tabIndex={isPilot ? -1 : undefined}>Check your understanding</h2>
                         <p>{lessonQuestionCounts[lesson.id]||0} original questions about this lesson. Each confirmed answer explains every alternative. Allow about 8–12 extra minutes, including feedback, and retake whenever useful.</p>
                         <p className="caption">This check does not add a module-completion requirement. Lesson study and the module check remain separate.</p>
                         {state.activeAttempt?.mode==='lesson'&&state.activeAttempt.lessonId===lesson.id?<button className="button primary" onClick={()=>go('session')}>Continue this lesson check<ArrowRight size={15}/></button>:<button className="button primary" disabled={pending>0||!!state.activeAttempt||!lessonQuestionCounts[lesson.id]} onClick={async()=>{if(await act({type:'start',mode:'lesson',lessonId:lesson.id,moduleIds:[lesson.moduleId]}))go('session');}}>Start lesson check<ArrowRight size={15}/></button>}
@@ -887,7 +753,7 @@ export default function Workbench({
                     </article>
                     <aside className="lesson-toc">
                       <p className="eyebrow">IN THIS LESSON</p>
-                      {lesson.sections.map((s, i) => (
+                      {referenceSections.map((s, i) => (
                         <button
                           className={section === s.id ? "active" : ""}
                           key={s.id}
