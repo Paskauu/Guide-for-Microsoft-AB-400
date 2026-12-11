@@ -132,7 +132,7 @@ export async function practiceJourney({ cdp, js, text, click, key, visit, at, wa
   const advance = async () => {
     await click(primary);
     await at(next);
-    await waitFor(async () => (await text('main h1')) === 'Dataverse Web API operations and metadata', 'real next lesson');
+    await waitFor(() => js('document.activeElement.id === "see-the-queue"'), 'real next lesson opens its guided example');
   };
   await visit(rule, 'Send only the fields you want to change');
   await waitFor(() => js('document.activeElement.id === "update-rule" && scrollY === 0'), 'rule heading focus and scroll');

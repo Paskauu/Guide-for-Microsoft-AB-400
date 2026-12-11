@@ -133,7 +133,7 @@ try {
   const start = 'main .button.primary';
   const before = '.pilot-toggle button:first-child';
   const after = '.pilot-toggle button:last-child';
-  const record = () => js(`Array.from(document.querySelectorAll('.pilot-record dd'), field => field.innerText.trim())`);
+  const record = () => js(`Array.from(document.querySelectorAll('.pilot-hero .pilot-record dd'), field => field.innerText.trim())`);
   const rule = 'lesson/M03.L01/update-rule';
   const practiceStep = 'lesson/M03.L01/guided-practice';
   const ruleTitle = 'Send only the fields you want to change';
@@ -237,7 +237,7 @@ try {
       console.log('Default guided progression controls:', controls);
       await click('.pilot-actions a[href="#lesson/M03.L02"]');
       await at('lesson/M03.L02');
-      await waitFor(async () => (await text('main h1')) === 'Dataverse Web API operations and metadata', 'Next works before marking studied');
+      await waitFor(() => js('document.activeElement.id === "see-the-queue"'), 'Next opens the guided example before marking studied');
       assert.equal(await storedStudied(), false, 'Next does not mark M03.L01 studied');
       console.log('PASS: Skip practice reaches M03.L02 without marking M03.L01');
       assert.deepEqual(controls, { exercise: 'Try the JSON exercise', mark: 'Mark lesson studied' }, 'default progression must surface both legacy actions');
@@ -283,11 +283,9 @@ try {
     console.log('Published create:', create, '\nPublished row:', row, '\nPublished version note:', note);
     if (!baseline) {
       await visit(`${defaultLesson}/see-the-change`, 'See what Maya changes');
-      assert.deepEqual(await record(), ['Office equipmnt', '$840', 'Pending']);
+      await checkComparison();
       assert.doesNotMatch(await text('main'), /\bPATCH\b|204 No Content|\bab_name\b/);
       const setup = await text('.pilot-copy');
-      await click(after);
-      assert.deepEqual(await record(), ['Office equipment\nChanged', '$840', 'Pending']);
       await click(start);
       await at(rule);
       await waitFor(async () => (await text('main h1')) === ruleTitle, 'update rule');
@@ -302,6 +300,27 @@ try {
       assert.match(disclosure, /creation example.*ab_name.*PR-1042.*update exercise.*Office equipmnt.*reference.*row ID.*no other field/s);
     }
     console.log(`PASS: ${baseline ? 'baseline published create and version note' : 'published create and separate guided update state'}`);
+  }
+
+  async function checkComparison() {
+    const table = '.worked-comparison table';
+    const stack = '.worked-stack';
+    const visible = selector => js(`!!document.querySelector(${JSON.stringify(selector)})?.getClientRects().length`);
+    const rows = [['Title', 'Office equipmnt', 'Office equipment'], ['Amount', '$840', '$840'], ['Approval', 'Pending', 'Pending']];
+    assert.ok(await visible(table));
+    assert.equal(await visible(stack), false);
+    assert.deepEqual(await js(`Array.from(document.querySelectorAll('${table} thead th'), cell => cell.textContent)`), ['Field', 'Before', 'After']);
+    assert.deepEqual(await js(`Array.from(document.querySelectorAll('${table} tbody tr'), row => Array.from(row.cells, cell => cell.firstChild.textContent))`), rows);
+    assert.deepEqual(await js(`Array.from(document.querySelectorAll('${table} .worked-change-label'), tag => [tag.closest('tr').cells[0].textContent, tag.textContent])`), [['Title', 'Changed']]);
+    await viewport(390, 844);
+    assert.equal(await visible(table), false);
+    assert.ok(await visible(stack));
+    assert.deepEqual(await js(`Array.from(document.querySelectorAll('${stack} section'), section => [section.querySelector('h2').textContent, ...Array.from(section.querySelectorAll('dl > div'), row => [row.firstChild.textContent, row.lastChild.firstChild.textContent])])`), [
+      ['Before', ...rows.map(([field, before]) => [field, before])], ['After', ...rows.map(([field, , after]) => [field, after])],
+    ]);
+    assert.equal(await js(`document.querySelector('${stack} .pilot-change').closest('div').firstChild.textContent`), 'Title');
+    await screenshot('example-390-light');
+    await viewport(1440);
   }
 
   if (mode === 'practice') await practiceJourney({ cdp, js, text, click, key, visit, at, waitFor, reload, viewport, screenshot });
@@ -329,6 +348,7 @@ try {
     })()`), 'Study lead contrast must be at least 4.5:1');
     assertContrast(await ctaContrast('Start lesson'));
     await screenshot('study-start-1440-light');
+    assert.deepEqual(await record(), ['Office equipmnt', '$840', 'Pending']);
     await key('Tab', 'Tab', 9);
     assert.equal(await js('document.activeElement.textContent.trim()'), 'Skip to content');
     await key('Enter', 'Enter', 13, '\r');
@@ -343,7 +363,8 @@ try {
     assert.doesNotMatch(await text('main'), /\bPATCH\b|204 No Content/);
     console.log('PASS: Study entry, roadmap, keyboard Start into M03.L01');
 
-    assert.deepEqual(await record(), ['Office equipmnt', '$840', 'Pending']);
+    await checkComparison();
+    await visit('home', 'Update one');
     await click(after);
     assert.deepEqual(await record(), ['Office equipment\nChanged', '$840', 'Pending']);
     assert.match(await text('.pilot-record [role="status"]'), /After the update · Title changed/);
@@ -354,6 +375,7 @@ try {
     await key('Enter', 'Enter', 13, '\r');
     assert.deepEqual(await record(), ['Office equipment\nChanged', '$840', 'Pending']);
     assert.equal(await js(`${element(after)}.getAttribute('aria-pressed')`), 'true');
+    await visit(`${defaultLesson}/see-the-change`, 'See what Maya changes');
     await screenshot('example-1440-light');
 
     await click(start);
@@ -402,7 +424,7 @@ try {
     await waitFor(() => js('document.activeElement.id === "guided-practice"'), 'practice heading focus');
     await click(start);
     await at('lesson/M03.L02');
-    await waitFor(async () => (await text('main h1')) === 'Dataverse Web API operations and metadata', 'real next lesson');
+    await waitFor(() => js('document.activeElement.id === "see-the-queue"'), 'real next lesson opens its guided example');
     await click('button[aria-label="Search the curriculum"]');
     await waitFor(() => js('document.activeElement.matches(".search-field input")'), 'search field focus');
     await cdp('Input.insertText', { text: 'known negative answer' });
@@ -456,7 +478,7 @@ try {
     await at('progress');
     await waitFor(() => js('!!document.querySelector(".stats-row")'), 'progress stats');
     assert.match(await text('main'), /Lessons studied.*Finished assessments.*Attempt history/s);
-    await click('.nav-link:first-child');
+    await click('nav[aria-label="Main navigation"] .nav-link:first-child');
     await at('home');
     await waitFor(() => js(`${element(start)}?.hash === '#${rule}'`), 'saved rule after assessment feedback');
     console.log('PASS: existing lesson-check session and feedback target; progress stats/history remain separate');
