@@ -2,7 +2,6 @@ import { useState, type ReactNode } from 'react';
 import { ArrowRight, FileText } from 'lucide-react';
 import { lessonHref, reviewHref } from '../content/guided-lessons';
 import type { GuidedLesson, GuidedReviewCase, WorkedObject } from '../content/guided-types';
-import type { Lesson } from '../content/types';
 import './guided-pilot.css';
 
 type Step = GuidedLesson['steps'][number];
@@ -68,29 +67,29 @@ function WorkedExample({ worked, preview = false }: { worked: WorkedObject; prev
   );
 }
 
-export function StudyHome({ lesson, guide, resume, onward, review, reviewTitle }: {
-  lesson: Lesson;
-  guide?: GuidedLesson;
+export function StudyHome({ guide, resume, onward, review, reviewTitle }: {
+  guide: GuidedLesson;
   resume?: { href: string; title: string };
   onward: Onward;
   review?: GuidedReviewCase;
   reviewTitle?: string;
 }) {
-  const roadmap = guide?.steps ?? lesson.sections.slice(0, 3).map(section => ({ id: section.id, label: section.title }));
+  const roadmap = guide.steps;
   const upNext = roadmap[0];
+  const extraBookmark = resume && !roadmap.some(step => lessonHref(guide.lessonId, step.id) === resume.href) ? resume : undefined;
   return (
     <>
       <section className="pilot-hero" aria-labelledby="study-title">
         <div>
-          <p className="pilot-meta">{guide ? `Guided lesson · ${guide.topic}` : `Lesson · ${lesson.id}`}</p>
-          <h1 id="study-title" tabIndex={-1}>{guide?.title ?? lesson.title}{guide?.accent && <> <span>{guide.accent}</span></>}</h1>
-          <p className="pilot-lead">{guide?.lead ?? lesson.outcome}</p>
-          <a className="button primary" href={resume?.href ?? lessonHref(lesson.id, guide?.steps[0].id)}>
+          <p className="pilot-meta">Guided lesson · {guide.topic}</p>
+          <h1 id="study-title" tabIndex={-1}>{guide.title}{guide.accent && <> <span>{guide.accent}</span></>}</h1>
+          <p className="pilot-lead">{guide.lead}</p>
+          <a className="button primary" href={resume?.href ?? lessonHref(guide.lessonId, upNext.id)}>
             {resume ? 'Continue lesson' : 'Start lesson'} <ArrowRight size={17} aria-hidden="true" />
           </a>
           <p className="pilot-meta">{resume ? `Saved place: ${resume.title}` : `Up next: ${upNext.label}`}</p>
         </div>
-        {guide && <WorkedExample key={lesson.id} worked={guide.worked} preview />}
+        <WorkedExample key={guide.lessonId} worked={guide.worked} preview />
       </section>
       <div className="study-roadmaps">
         <section className="pilot-roadmap" aria-labelledby="pilot-roadmap-title">
@@ -100,14 +99,14 @@ export function StudyHome({ lesson, guide, resume, onward, review, reviewTitle }
           </div>
           <ol>
             {roadmap.map((step, index) => {
-              const href = lessonHref(lesson.id, step.id);
+              const href = lessonHref(guide.lessonId, step.id);
               const current = resume ? href === resume.href : index === 0;
               return <li key={step.id}><a href={href} aria-current={current ? 'location' : undefined}><span aria-hidden="true">{stepNumber(index)}</span>{step.label}</a></li>;
             })}
-            {resume && !roadmap.some(step => lessonHref(lesson.id, step.id) === resume.href) && (
-              <li><a href={resume.href} aria-current="location"><span aria-hidden="true">{stepNumber(roadmap.length)}</span>{resume.title}</a></li>
+            {extraBookmark && (
+              <li><a href={extraBookmark.href} aria-current="location"><span aria-hidden="true">{stepNumber(roadmap.length)}</span>{extraBookmark.title}</a></li>
             )}
-            <li><a href={onward.href}><span aria-hidden="true">{stepNumber(roadmap.length + (resume && !roadmap.some(step => lessonHref(lesson.id, step.id) === resume.href) ? 1 : 0))}</span>{onward.label}</a></li>
+            <li><a href={onward.href}><span aria-hidden="true">{stepNumber(roadmap.length + (extraBookmark ? 1 : 0))}</span>{onward.label}</a></li>
           </ol>
         </section>
         {review && (

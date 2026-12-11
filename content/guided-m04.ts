@@ -110,7 +110,7 @@ export const guidedM04 = [
         { label: "Flow writes Integration Status", detail: "No approval column in this status-only update; no new approval run." },
       ],
     },
-    result: "The approval path ignores those two status-unrelated events. A qualifying event is not proof that the order has not already been sent.",
+    result: "The approval path ignores updates that omit the approval column. A qualifying event is not proof that the order has not already been sent.",
     practice: [
       { questionId: "M04.L03.Q01", ruleAnchor: "approval-trigger-rule-column" },
       { questionId: "M04.L03.Q02", ruleAnchor: "approval-trigger-rule-predicate" },

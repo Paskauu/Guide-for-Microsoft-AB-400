@@ -6,6 +6,14 @@ import { guidedM05 } from './guided-m05.ts';
 import { guidedM06 } from './guided-m06.ts';
 import { guidedM07 } from './guided-m07.ts';
 import { guidedM08 } from './guided-m08.ts';
+import { guidedM09 } from './m09-guided.ts';
+import { guidedM10 } from './m10-guided.ts';
+import { guidedM11 } from './m11-guided.ts';
+import { guidedM12 } from './m12-guided.ts';
+import { guidedM13 } from './m13-guided.ts';
+import { guidedM14 } from './m14-guided.ts';
+import { guidedM15 } from './m15-guided.ts';
+import { guidedM16 } from './m16-guided.ts';
 import { guidedM03L01 } from './guided-pilot.ts';
 import { guidedM03L02 } from './guided-m03-l02.ts';
 import { lessonQuestions, moduleQuestions } from './module-registry.ts';
@@ -33,8 +41,14 @@ function resolveGuidedLesson(spec: GuidedLessonSpec): GuidedLesson {
   return { ...spec, practice, reviews };
 }
 
-const guidedLessons = [...guidedM01, ...guidedM02, guidedM03L01, guidedM03L02, ...guidedM03, ...guidedM04, ...guidedM05, ...guidedM06, ...guidedM07, ...guidedM08].map(resolveGuidedLesson);
+const guidedLessons = [
+  ...guidedM01, ...guidedM02, guidedM03L01, guidedM03L02, ...guidedM03, ...guidedM04,
+  ...guidedM05, ...guidedM06, ...guidedM07, ...guidedM08,
+  ...guidedM09, ...guidedM10, ...guidedM11, ...guidedM12,
+  ...guidedM13, ...guidedM14, ...guidedM15, ...guidedM16,
+].map(resolveGuidedLesson);
 export const guidedByLesson = new Map(guidedLessons.map(lesson => [lesson.lessonId, lesson]));
+export const featuredLessonId = guidedM03L01.lessonId;
 export const guidedQuestions = guidedLessons.flatMap(lesson => lesson.practice);
 export const guidedReviews = guidedLessons.flatMap(lesson => lesson.reviews);
 
