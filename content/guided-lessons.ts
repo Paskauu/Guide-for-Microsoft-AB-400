@@ -1,3 +1,4 @@
+import { guidedM01 } from './guided-m01.ts';
 import { guidedM03L01 } from './guided-pilot.ts';
 import { guidedM03L02 } from './guided-m03-l02.ts';
 import { lessonQuestions, moduleQuestions } from './module-registry.ts';
@@ -25,7 +26,7 @@ function resolveGuidedLesson(spec: GuidedLessonSpec): GuidedLesson {
   return { ...spec, practice, reviews };
 }
 
-const guidedLessons = [guidedM03L01, guidedM03L02].map(resolveGuidedLesson);
+const guidedLessons = [...guidedM01, guidedM03L01, guidedM03L02].map(resolveGuidedLesson);
 export const guidedByLesson = new Map(guidedLessons.map(lesson => [lesson.lessonId, lesson]));
 export const guidedQuestions = guidedLessons.flatMap(lesson => lesson.practice);
 export const guidedReviews = guidedLessons.flatMap(lesson => lesson.reviews);
