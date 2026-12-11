@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { ArrowRight, FileText } from 'lucide-react';
-import { pilotNextLessonId, pilotQuestions, pilotRecord, pilotRuleId, pilotStepHref, pilotSteps, pilotTitle } from '../content/guided-pilot';
+import { pilotNextLessonId, pilotReviewHref, pilotRecord, pilotRuleId, pilotStepHref, pilotSteps, pilotTitle, type PilotReview } from '../content/guided-pilot';
 import { update as updateTableRows } from '../content/m03';
 import type { Lesson } from '../content/types';
 import './guided-pilot.css';
@@ -34,9 +34,10 @@ function PurchaseRecord() {
   );
 }
 
-export function StudyHome({ resume, nextLesson }: {
+export function StudyHome({ resume, nextLesson, review }: {
   resume?: { href: string; title: string };
   nextLesson: Lesson;
+  review?: PilotReview;
 }) {
   return (
     <>
@@ -52,6 +53,15 @@ export function StudyHome({ resume, nextLesson }: {
         </div>
         <PurchaseRecord />
       </section>
+      {review && (
+        <section className="pilot-roadmap" aria-labelledby="guided-review-offer">
+          <div className="pilot-roadmap-heading">
+            <h2 id="guided-review-offer">Optional review</h2>
+          </div>
+          <p>Try the same update rule on a different purchase request. Your saved lesson stays where it is.</p>
+          <a className="button" href={pilotReviewHref(review.id)}>Start review</a>
+        </section>
+      )}
       <section className="pilot-roadmap" aria-labelledby="pilot-roadmap-title">
         <div className="pilot-roadmap-heading">
           <h2 id="pilot-roadmap-title">In this lesson</h2>
@@ -68,7 +78,7 @@ export function StudyHome({ resume, nextLesson }: {
   );
 }
 
-export function GuidedPilot({ step, saved, pending, savePlace, nextLesson, studiedAction, practice, returnQuestion }: {
+export function GuidedPilot({ step, saved, pending, savePlace, nextLesson, studiedAction, practice, feedbackReturn }: {
   step: Step;
   saved: boolean;
   pending: boolean;
@@ -76,7 +86,7 @@ export function GuidedPilot({ step, saved, pending, savePlace, nextLesson, studi
   nextLesson: Lesson;
   studiedAction: ReactNode;
   practice: ReactNode;
-  returnQuestion?: (typeof pilotQuestions)[number];
+  feedbackReturn?: { href: string; label: string };
 }) {
   const example = step.id === exampleStep.id;
   const rule = step.id === pilotRuleId;
@@ -104,8 +114,8 @@ export function GuidedPilot({ step, saved, pending, savePlace, nextLesson, studi
           <h1 id={step.id} tabIndex={-1}>{step.title}</h1>
         </header>
         <div className="pilot-copy" dangerouslySetInnerHTML={{ __html: step.html }} />
-        {returnQuestion && (
-          <p><a href={pilotStepHref(returnQuestion.id)}>Back to question {pilotQuestions.indexOf(returnQuestion) + 1}</a></p>
+        {feedbackReturn && (
+          <p><a href={feedbackReturn.href}>{feedbackReturn.label}</a></p>
         )}
         {example ? (
           <>
