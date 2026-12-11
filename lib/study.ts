@@ -1,5 +1,5 @@
 import type { Lesson, Question } from '../content/types';
-import { pilotQuestions, pilotReviews } from '../content/guided-pilot.ts';
+import { guidedByLesson, guidedQuestions, guidedReviews } from '../content/guided-lessons.ts';
 import { isGuidedReviewDue } from './guided-review.ts';
 import type { ActiveAttempt, FinishedAttempt, PublicState, CompactPublicState, StudyAction, StudyState, TopicResult } from './types';
 import {attemptSummary} from './study-view.ts';
@@ -78,7 +78,7 @@ export function applyAction(previous:StudyState,action:StudyAction,ctx:ActionCon
     }
     case 'savePlace':{
       const lesson=availableLesson(ctx,action.lessonId);
-      if(!lesson.sections.some(section=>section.id===action.sectionId))throw new StudyError('Unknown lesson section.');
+      if(!lesson.sections.some(section=>section.id===action.sectionId)&&!guidedByLesson.get(lesson.id)?.steps.some(step=>step.id===action.sectionId))throw new StudyError('Unknown lesson section.');
       state.readingPosition={lessonId:action.lessonId,sectionId:action.sectionId};break;
     }
     case 'completeModule':{
@@ -88,14 +88,14 @@ export function applyAction(previous:StudyState,action:StudyAction,ctx:ActionCon
       if(!state.completedModuleIds.includes(action.moduleId))state.completedModuleIds.push(action.moduleId);break;
     }
     case 'checkGuided':{
-      const question=pilotQuestions.find(item=>item.id===action.questionId);
+      const question=guidedQuestions.find(item=>item.id===action.questionId);
       if(!question||!question.options.some(option=>option.id===action.optionId))throw new StudyError('Unknown guided practice choice.');
       if(state.guidedChecks?.[question.id])return previous;
       (state.guidedChecks??={})[question.id]={optionId:action.optionId,checkedAt:ctx.now};
       break;
     }
     case 'checkGuidedReview':{
-      const review=pilotReviews.find(item=>item.id===action.questionId);
+      const review=guidedReviews.find(item=>item.id===action.questionId);
       if(!review||!review.options.some(option=>option.id===action.optionId))throw new StudyError('Unknown guided review choice.');
       if(state.guidedReviewChecks?.[review.id])return previous;
       if(!isGuidedReviewDue(state,review,ctx.now))throw new StudyError('This review is not ready yet.');
