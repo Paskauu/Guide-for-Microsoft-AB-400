@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-// Practice portion of the shared practice/review journey. The legacy record
-// must come from the pinned predecessor's commands, not the app under test.
+// One shared practice/review journey. The legacy record must come from the
+// pinned predecessor's commands, not the app under test.
 export async function practiceJourney({ cdp, js, text, click, key, visit, at, waitFor, reload, viewport, screenshot }) {
   assert.ok(process.env.PRACTICE_LEGACY_RECORD, 'Set PRACTICE_LEGACY_RECORD to the predecessor-produced fixture');
   const legacy = JSON.parse(await readFile(process.env.PRACTICE_LEGACY_RECORD, 'utf8'));
@@ -30,17 +30,51 @@ export async function practiceJourney({ cdp, js, text, click, key, visit, at, wa
     assert.equal(exceptionDetails, undefined, JSON.stringify(exceptionDetails));
     return result.value;
   }
+  const beforeUtcMidnight = '2026-01-15T23:59:00Z'; // Jan 15, 15:59 in Los Angeles
+  const beforeLocalMidnight = '2026-01-16T07:58:00Z'; // Jan 15, 23:58
+  const afterLocalMidnight = '2026-01-16T08:02:00Z'; // Jan 16, 00:02
+  const reviewOffer = 'section[aria-labelledby="guided-review-offer"]';
+  const reviewLink = `${reviewOffer} a`;
+  const reviewFirst = 'review/recall-omitted-fields';
+  const reviewSecond = 'review/recall-no-content';
+  let clockScript;
+  async function setClock(instant, local) {
+    if (clockScript) await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier: clockScript });
+    // Freeze wall time only; real animation, focus, input and IndexedDB still run.
+    const source = `(() => {
+      const clock = window.__reviewClock ??= { real: Date };
+      clock.now = clock.real.parse(${JSON.stringify(instant)});
+      window.Date = new Proxy(clock.real, {
+        construct: (target, args) => new target(...(args.length ? args : [clock.now])),
+        apply: () => new clock.real(clock.now).toString(),
+        get: (target, key) => key === 'now' ? () => clock.now : Reflect.get(target, key),
+      });
+    })()`;
+    ({ identifier: clockScript } = await cdp('Page.addScriptToEvaluateOnNewDocument', { source, runImmediately: true }));
+    assert.deepEqual(await js(`(() => { const d = new Date(); return [d.toISOString(), d.getDate(), d.getHours(), d.getMinutes(), d.getTimezoneOffset(), Date.now()]; })()`),
+      [new Date(instant).toISOString(), ...local, 480, Date.parse(instant)]);
+  }
+  const noOffer = () => js(`!document.querySelector(${JSON.stringify(reviewOffer)})`);
+  async function resetTo(seed) {
+    await cdp('Page.navigate', { url: 'about:blank' });
+    await waitFor(() => js('location.href === "about:blank"'), 'detach before resetting disposable data');
+    await cdp('Storage.clearDataForOrigin', { origin, storageTypes: 'indexeddb' });
+    await cdp('Page.navigate', { url: origin + pathname });
+    await waitFor(async () => (await text('.sync-indicator')) === 'Saved locally', 'fresh disposable store');
+    assert.equal(await noOffer(), true, 'fresh Study has no review section to reserve space');
+    await storage(seed);
+    await reload();
+    assert.deepEqual(await storage(), seed);
+  }
+  assert.equal(await noOffer(), true, 'fresh Study has no review section to reserve space');
+  assert.equal(await js('document.activeElement.tagName'), 'BODY', 'initial Study does not move focus');
+  console.log('PASS: fresh Study does not move focus');
   await checkRuleReturnFocus({ js, text, click, key, visit, at, waitFor, viewport, screenshot });
   // The wrong-answer focus probe must not contaminate the predecessor fixture.
   const { origin, pathname } = await js('({ origin: location.origin, pathname: location.pathname })');
-  await cdp('Page.navigate', { url: 'about:blank' });
-  await waitFor(() => js('location.href === "about:blank"'), 'detach before resetting disposable probe data');
-  await cdp('Storage.clearDataForOrigin', { origin, storageTypes: 'indexeddb' });
-  await cdp('Page.navigate', { url: origin + pathname });
-  await waitFor(async () => (await text('.sync-indicator')) === 'Saved locally', 'fresh store for predecessor fixture');
-  await storage(legacy);
-  await reload();
-  assert.deepEqual(await storage(), legacy);
+  await cdp('Emulation.setTimezoneOverride', { timezoneId: 'America/Los_Angeles' });
+  await setClock(beforeUtcMidnight, [15, 15, 59]);
+  await resetTo(legacy);
   assert.equal(legacy.revision, 31);
   assert.equal(legacy.theme, 'dark');
   assert.deepEqual(legacy.readingPosition, { lessonId: 'M03.L01', sectionId: 'json-types' });
@@ -74,6 +108,7 @@ export async function practiceJourney({ cdp, js, text, click, key, visit, at, wa
     assert.equal(await text('.pause-cover button'), 'Resume assessment');
   }
   await verifyLegacyUi();
+  assert.equal(await noOffer(), true);
   assert.deepEqual(await storage(), legacy);
   console.log('PASS: predecessor-produced legacy record accepted; exact bookmark, dark theme, flags, finished module and distinct paused mock coexist');
 
@@ -160,9 +195,10 @@ export async function practiceJourney({ cdp, js, text, click, key, visit, at, wa
   const oneChecked = await storage();
   const { guidedChecks: firstCheck, ...legacyAfterWrong } = oneChecked;
   assert.deepEqual(legacyAfterWrong, { ...legacy, revision: legacy.revision + 1 });
-  assert.deepEqual(Object.keys(firstCheck), [firstId]);
+  assert.deepEqual(firstCheck, { [firstId]: { optionId: 'reset-omitted', checkedAt: Date.parse(beforeUtcMidnight) } });
   console.log('PASS: prediction and application without answer cue; keyboard wrong-answer rule and exact return; advance unanswered or incorrect');
 
+  await setClock(beforeLocalMidnight, [15, 23, 58]);
   await viewport(1440);
   await visit(practice, 'Practice the update');
   await practiceAtTop();
@@ -179,15 +215,15 @@ export async function practiceJourney({ cdp, js, text, click, key, visit, at, wa
   assert.match(await text(progress), /Guided practice.*2 checked.*1\/2 correct/s);
   await reload();
   await waitFor(async () => /2 checked.*1\/2 correct/s.test(await text(progress)), 'separate Progress survives reload');
-  const { revision, guidedChecks, ...unchangedLegacy } = await storage();
+  const afterPractice = await storage();
+  const { revision, guidedChecks, ...unchangedLegacy } = afterPractice;
   assert.equal(revision, legacy.revision + 2);
   const { revision: oldRevision, ...expectedLegacy } = legacy;
   assert.equal(oldRevision, 31);
   assert.deepEqual(unchangedLegacy, expectedLegacy, 'full legacy record survives practice and reload');
   assert.deepEqual(Object.keys(guidedChecks).sort(), [secondId, firstId]);
-  assert.deepEqual(guidedChecks[firstId], { optionId: 'reset-omitted', checkedAt: firstCheck[firstId].checkedAt });
-  assert.equal(guidedChecks[secondId].optionId, 'updated-no-body');
-  assert.ok(Number.isFinite(guidedChecks[firstId].checkedAt) && guidedChecks[secondId].checkedAt >= guidedChecks[firstId].checkedAt);
+  assert.deepEqual(guidedChecks[firstId], firstCheck[firstId]);
+  assert.deepEqual(guidedChecks[secondId], { optionId: 'updated-no-body', checkedAt: Date.parse(beforeLocalMidnight) });
   await visit(`lesson/M03.L01/${firstId}`, 'Practice the update');
   assert.match(await text(feedback(first)), /Not quite/);
   assert.match(await text(feedback(second)), /^Correct/);
@@ -195,7 +231,154 @@ export async function practiceJourney({ cdp, js, text, click, key, visit, at, wa
   await verifyLegacyUi();
   console.log('PASS: reload retains exactly both guided checks and all legacy data; separate 2 checked and 1/2 correct');
 
+  async function openStudy() {
+    await visit('home', 'Update one');
+    await waitFor(() => js('scrollY === 0'), 'Study scroll settles before interacting with the offer');
+    assert.equal(await text('main .button.primary'), 'Continue lesson');
+    assert.equal(await js('document.querySelector("main .button.primary").hash'), '#lesson/M03.L01/json-types');
+  }
+  async function expectOffer(route) {
+    await openStudy();
+    await waitFor(() => js(`document.querySelector(${JSON.stringify(reviewLink)})?.hash === '#${route}'`), `oldest local-day review offer #${route}`);
+    assert.equal(await text(reviewLink), 'Start review');
+    assert.deepEqual(await js(`Array.from(document.querySelectorAll('main .button.primary, ${reviewLink}'), a => [a.hash, a.classList.contains('primary')])`),
+      [['#lesson/M03.L01/json-types', true], [`#${route}`, false]], 'Continue stays first and primary; one secondary review follows');
+  }
+  await openStudy();
+  assert.equal(await noOffer(), true, 'a UTC date change on the same local day is not due');
+  await screenshot('guided-review-same-local-day-1440-dark');
+  await cdp('Page.navigate', { url: `${origin}${pathname}#${reviewFirst}` });
+  await at(reviewFirst);
+  await waitFor(() => js('document.querySelector("main h1")?.id !== "study-title"'), 'direct same-day review route settles');
+  assert.equal(await js('!!document.querySelector("main .pilot-question")'), false, 'a copied same-day hash cannot open a check');
+  assert.deepEqual(await storage(), afterPractice);
+  console.log('PASS: no review section for fresh/no-evidence/same-day Study; UTC midnight does not qualify and a direct same-day hash cannot check');
+
+  await setClock(afterLocalMidnight, [16, 0, 2]);
+  await expectOffer(reviewFirst); // Same document; no scheduler and no 24-hour wait.
+  console.log('PASS: local midnight qualifies the oldest check after less than a day; Continue is still primary');
+
+  const reviewForm = '.pilot-review form';
+  const backToStudy = '.pilot-review a[href="#home"]';
+  const reviewHeadingFocused = () => waitFor(() => js('document.activeElement.id === "guided-review-title" && scrollY === 0'), 'review heading has focus at top');
+  async function openReview(route, scenario) {
+    await click(reviewLink);
+    await at(route);
+    await reviewHeadingFocused();
+    assert.match(await text(`${reviewForm} h2`), scenario);
+    assert.equal(await text(feedback(reviewForm)), '');
+    assert.equal(await js(`document.querySelector('${check(reviewForm)}').disabled`), true);
+    assert.equal(await js(`document.querySelectorAll('${reviewForm} input[type=radio]:enabled').length`), 3);
+    assert.equal(await js(`!!document.querySelector('${reviewForm} :checked, ${reviewForm} .revealed-correct')`), false);
+  }
+  await screenshot('guided-review-due-1440-dark');
+  await viewport(320, 360);
+  await openReview(reviewFirst, /PR-2308.*new amount.*delivery date/i);
+  console.log('PASS: entering review focuses the Optional review heading');
+  assert.equal(await js('innerWidth'), 320);
+  assert.equal(await js('document.documentElement.scrollWidth'), await js('document.documentElement.clientWidth'));
+  const { nodes: reviewNodes } = await cdp('Accessibility.getFullAXTree');
+  assert.deepEqual(reviewNodes.filter(node => node.role?.value === 'radio').map(node => node.name?.value), [
+    'The delivery date stays, but approval resets to Pending.',
+    'Both the delivery date and approval are cleared.',
+    'Both the delivery date and approval stay the same.',
+  ]);
+  await key('Tab', 'Tab', 9);
+  assert.ok(await js(`document.activeElement.matches('${reviewForm} input[value="approval-resets"]:focus-visible')`));
+  await key(' ', 'Space', 32, ' ');
+  assert.equal(await js(`document.querySelector('${reviewForm} input:checked')?.value`), 'approval-resets');
+  assert.equal(await text(feedback(reviewForm)), '');
+  await key('Tab', 'Tab', 9);
+  assert.ok(await js(`document.activeElement.matches('${check(reviewForm)}:focus-visible')`));
+  await key('Tab', 'Tab', 9);
+  assert.ok(await js(`document.activeElement.matches('${backToStudy}:focus-visible')`));
+  await key('Enter', 'Enter', 13, '\r');
+  await at('home');
+  await waitFor(() => js('scrollY === 0 && !!document.getElementById("study-title")'), 'keyboard return settles at Study');
+  const returnFocus = await js(`(async () => {
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const target = document.activeElement;
+    const bounds = target.getBoundingClientRect();
+    return { tag: target.tagName, id: target.id, visible: target.matches(':focus-visible') &&
+      getComputedStyle(target).outlineStyle !== 'none' &&
+      bounds.top >= document.querySelector('.topbar').getBoundingClientRect().bottom && bounds.bottom <= innerHeight };
+  })()`);
+  console.log(`FOCUS Back to Study: ${JSON.stringify(returnFocus)}`);
+  await screenshot('guided-review-return-focus-320-dark');
+  await key('Tab', 'Tab', 9);
+  assert.ok(await js('document.activeElement.matches("main .button.primary:focus-visible")'), 'next Tab reaches Continue');
+  assert.equal(await js('document.activeElement.hash'), '#lesson/M03.L01/json-types');
+  console.log('PASS: first Tab after returning reaches the exact saved Continue');
+  assert.equal(await js(`document.querySelector(${JSON.stringify(reviewLink)})?.hash`), `#${reviewFirst}`);
+  assert.deepEqual(await storage(), afterPractice, 'leaving a selected but unchecked review does not write');
+  assert.deepEqual(returnFocus, { tag: 'H1', id: 'study-title', visible: true }, 'Back to Study must visibly focus the Study heading');
+  console.log('PASS: keyboard Back to Study visibly focuses the Study heading without dismissing or writing');
+  await openReview(reviewFirst, /PR-2308/);
+  await key('Tab', 'Tab', 9);
+  await key(' ', 'Space', 32, ' ');
+  assert.equal(await js(`document.querySelector('${reviewForm} input:checked')?.value`), 'approval-resets');
+  await key('Tab', 'Tab', 9);
+  assert.ok(await js(`document.activeElement.matches('${check(reviewForm)}:enabled:focus-visible')`));
+  await key('Enter', 'Enter', 13, '\r');
+  await waitFor(async () => /^Not quite/.test(await text(feedback(reviewForm))), 'wrong review feedback');
+  assert.match(await text(feedback(reviewForm)), /omitted delivery date and approval keep their stored values/);
+  await screenshot('guided-review-wrong-320-dark');
+  const reviewRule = `${rule}?from=recall-omitted-fields`;
+  const firstReviewRule = `${reviewForm} a[href="#${reviewRule}"]`;
+  await key('Tab', 'Tab', 9);
+  assert.ok(await js(`document.activeElement.matches('${firstReviewRule}:focus-visible')`));
+  await key('Enter', 'Enter', 13, '\r');
+  await at(reviewRule);
+  await waitFor(() => js('document.activeElement.id === "pilot-rule-omitted-fields"'), 'exact omission rule from review');
+  assert.match(await text('#pilot-rule-omitted-fields'), /a field you leave out keeps its stored value/);
+  const backToAnswer = `main a[href="#${reviewFirst}"]`;
+  assert.equal(await text(backToAnswer), 'Back to review answer');
+  await key('Tab', 'Tab', 9);
+  assert.ok(await js(`document.activeElement.matches('${backToAnswer}:focus-visible')`));
+  await key('Enter', 'Enter', 13, '\r');
+  await at(reviewFirst);
+  await reviewHeadingFocused();
+  assert.match(await text(feedback(reviewForm)), /^Not quite/);
+  await reload();
+  await reviewHeadingFocused();
+  assert.match(await text(feedback(reviewForm)), /^Not quite.*omitted delivery date and approval/s);
+  assert.equal(await js(`document.querySelector('${reviewForm} input:checked')?.value`), 'approval-resets');
+  const afterWrongReview = { ...afterPractice, revision: revision + 1, guidedReviewChecks: {
+    'recall-omitted-fields': { optionId: 'approval-resets', checkedAt: Date.parse(afterLocalMidnight) },
+  } };
+  assert.deepEqual(await storage(), afterWrongReview, 'only review evidence changed across check, rule, return, and reload');
+  await click(backToStudy);
+  await expectOffer(reviewSecond);
+  console.log('PASS: unanswered review remains due without moving the bookmark; wrong check persists, rotates to the second case, and keyboard reaches exact rule and saved answer');
+
+  await viewport(1440);
+  await openReview(reviewSecond, /PR-2417.*shipping address.*204 No Content/);
+  await click(choice(reviewForm, 'address-saved'));
+  assert.equal(await text(feedback(reviewForm)), '');
+  await click(check(reviewForm));
+  await waitFor(async () => /^Correct/.test(await text(feedback(reviewForm))), 'correct review feedback');
+  assert.match(await text(feedback(reviewForm)), /204 confirms the update without returning a body.*does not report a purchase approval/);
+  assert.equal(await js(`!!document.querySelector('${reviewForm} a')`), false);
+  await click(backToStudy);
+  await openStudy();
+  assert.equal(await noOffer(), true);
+  await reload();
+  assert.equal(await noOffer(), true, 'handled queue has no blank section across reload');
+  const afterBothReviews = { ...afterWrongReview, revision: revision + 2, guidedReviewChecks: {
+    ...afterWrongReview.guidedReviewChecks,
+    'recall-no-content': { optionId: 'address-saved', checkedAt: Date.parse(afterLocalMidnight) },
+  } };
+  assert.deepEqual(await storage(), afterBothReviews, 'both reviews preserve all original practice and assessment data');
+  await visit(reviewSecond, 'Optional review');
+  assert.match(await text(feedback(reviewForm)), /^Correct/);
+  await visit('progress', 'Your progress & review');
+  assert.match(await text(progress), /2 checked.*1\/2 correct/s);
+  await verifyLegacyUi();
+  assert.deepEqual(await storage(), afterBothReviews);
+  console.log('PASS: correct check explains result, final offer disappears across reload, copied checked hash retains feedback, and legacy record plus practice result are intact');
+
   // Deliberately resume only after the exact paused-record comparison above.
+  await visit('session', 'One decision at a time.');
   await waitFor(() => js('scrollY === 0'), 'paused assessment settles before Resume');
   await click('.pause-cover button');
   await waitFor(() => js('document.querySelector(".answer-options input:checked")?.value === "b"'), 'the original mock resumes with the saved answer');
@@ -210,6 +393,22 @@ export async function practiceJourney({ cdp, js, text, click, key, visit, at, wa
   await click('.assessment-layout button:has(svg.lucide-pause)');
   await waitFor(async () => (await text('.timer small')) === 'Paused', 'pause control still works');
   console.log('PASS: existing mock can take control and render the original question and saved answer only after explicit Resume');
+
+  // Change only the original check order/times to distinguish actual oldest-first
+  // behavior from always showing the first authored item or using insertion order.
+  const reversedEvidence = {
+    [secondId]: { ...guidedChecks[secondId], checkedAt: Date.parse(beforeUtcMidnight) },
+    [firstId]: { ...guidedChecks[firstId], checkedAt: Date.parse(beforeLocalMidnight) },
+  };
+  await resetTo({ ...afterPractice, guidedChecks: reversedEvidence });
+  await expectOffer(reviewSecond);
+  await resetTo({ ...afterPractice, guidedChecks: {
+    ...reversedEvidence, [firstId]: { ...reversedEvidence[firstId], checkedAt: Date.parse(beforeUtcMidnight) },
+  } });
+  await expectOffer(reviewFirst);
+  await reload();
+  await expectOffer(reviewFirst);
+  console.log('PASS: oldest timestamp beats authored order, and authored order breaks ties despite reversed stored key order and reload');
 }
 
 async function checkRuleReturnFocus({ js, text, click, key, visit, at, waitFor, viewport, screenshot }) {

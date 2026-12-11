@@ -18,6 +18,7 @@ export type StudyState = {
   readingPosition: {lessonId: string; sectionId: string} | null;
   completedModuleIds: string[]; activeAttempt: ActiveAttempt | null; history: FinishedAttempt[];
   guidedChecks?: GuidedChecks;
+  guidedReviewChecks?: GuidedChecks;
 };
 export type PublicQuestion = Omit<Question, 'correctOption' | 'options' | 'hints'> & {
   correctOption?: string; options: {id: string; text: string; explanation?: string}[];
@@ -39,6 +40,7 @@ export type StudyAction =
   | {type:'savePlace'; lessonId:string; sectionId:string}
   | {type:'completeModule'; moduleId:string}
   | {type:'checkGuided'; questionId:string; optionId:string}
+  | {type:'checkGuidedReview'; questionId:string; optionId:string}
   | {type:'start'; mode:'lesson'|'module'|'mock'; moduleIds:string[]; lessonId?:string; count?:number; durationMinutes?:number|null}
   | {type:'answer'; questionId:string; optionId:string}
   | {type:'hint'; questionId:string}

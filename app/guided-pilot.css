@@ -25,6 +25,7 @@
 }
 .pilot-hero h1 { font-size: clamp(2.35rem, 4.7vw, 5rem); }
 .pilot-hero h1 span { display: block; color: var(--hero-accent); }
+.pilot-hero h1:focus-visible { outline: 3px solid var(--hero-accent); outline-offset: 3px; }
 .pilot-hero .pilot-lead { max-width: 35ch; margin: 0 0 1.4rem; color: var(--hero-text); font-size: 1.0625rem; line-height: 1.65; }
 .pilot-hero .button.primary { background: #dbe6ff; color: #102449; }
 :root:not([data-theme=dark]) .pilot-hero .button.primary:hover { background: var(--hero-accent); filter: none; }
@@ -89,6 +90,7 @@
 .pilot-steps li a[aria-current="step"] { background: var(--blue-soft); color: var(--blue); border-color: var(--blue); font-weight: 650; }
 .pilot-steps li span { display: none; }
 .pilot-paper { min-width: 0; padding: clamp(1rem, 3vw, 2.5rem); font-size: 1rem; line-height: 1.65; }
+.pilot-review { max-width: 55rem; }
 .pilot-paper h1 { font-size: clamp(2rem, 3.7vw, 3.5rem); }
 .pilot-paper p { margin: 0 0 1rem; }
 .pilot-paper .pilot-meta { margin: 0; }

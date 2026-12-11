@@ -30,8 +30,9 @@ import ProgressTrend from './progress-trend';
 import ComparisonPractice from './comparison-practice';
 import {moduleCompletionReady} from '../lib/study-view';
 import { GuidedPilot, StudyHome } from './guided-pilot';
-import { GuidedPractice, GuidedPracticeProgress } from './guided-practice';
-import { pilotLessonId, pilotNextLessonId, pilotPracticeId, pilotQuestions, pilotRuleId, pilotStepHref, pilotSteps } from '../content/guided-pilot';
+import { GuidedPractice, GuidedPracticeProgress, GuidedReview } from './guided-practice';
+import { pilotLessonId, pilotNextLessonId, pilotPracticeId, pilotQuestions, pilotReviewHref, pilotReviews, pilotRuleId, pilotStepHref, pilotSteps } from '../content/guided-pilot';
+import { isGuidedReviewDue, oldestGuidedReview } from '../lib/guided-review';
 type Coverage = {
   id: string;
   topic: string;
@@ -77,15 +78,16 @@ export default function Workbench({
   }, [route, state, act]);
 
   useEffect(() => {
-    const read = () => {
+    const read = (event?: HashChangeEvent) => {
       const parsed=parseStudyRoute(location.hash);
       setRoute(parsed.route);
       setSection(parsed.section);
+      if (event && (parsed.route === 'home' || parsed.route.startsWith('review/'))) void refresh();
     };
     read();
     window.addEventListener("hashchange", read);
     return () => window.removeEventListener("hashchange", read);
-  }, []);
+  }, [refresh]);
   useEffect(() => {
     const theme = state?.theme || "system";
     const media = window.matchMedia("(prefers-color-scheme: dark)");
@@ -115,35 +117,49 @@ export default function Workbench({
   const mod = modules.find((m) => m.id === id),
     lesson = lessons.find((l) => l.id === id);
   const plannedLesson=modules.some(m=>m.lessons.some(l=>l.id===id));
-  const kind=(routeKind==='module'&&!mod)||(routeKind==='lesson'&&!plannedLesson)?'not-found':routeKind;
+  const review = routeKind === 'review' ? pilotReviews.find(item => item.id === id) : undefined;
+  const kind=(routeKind==='module'&&!mod)||(routeKind==='lesson'&&!plannedLesson)||(routeKind==='review'&&!review)?'not-found':routeKind;
+  const reviewAnswer = review && state?.guidedReviewChecks?.[review.id];
+  const reviewAvailable = !!(reviewAnswer || (review && state && isGuidedReviewDue(state, review, state.serverNow)));
   const isPilot = kind === 'lesson' && lesson?.id === pilotLessonId;
   const practiceQuestion = isPilot ? pilotQuestions.find(question => question.id === section) : undefined;
   const returnQuestion = isPilot ? pilotQuestions.find(question => section === `${pilotRuleId}?from=${question.id}`) : undefined;
-  const stepId = practiceQuestion ? pilotPracticeId : returnQuestion ? pilotRuleId : section;
+  const returnReview = isPilot ? pilotReviews.find(item => state?.guidedReviewChecks?.[item.id] && section === `${pilotRuleId}?from=${item.id}`) : undefined;
+  const feedbackReturn = returnQuestion ? {
+    href: pilotStepHref(returnQuestion.id), label: `Back to question ${pilotQuestions.indexOf(returnQuestion) + 1}`,
+  } : returnReview ? { href: pilotReviewHref(returnReview.id), label: 'Back to review answer' } : undefined;
+  const stepId = practiceQuestion ? pilotPracticeId : feedbackReturn ? pilotRuleId : section;
   const pilotStep = isPilot ? (stepId ? pilotSteps.find(step => step.id === stepId) : pilotSteps[0]) : undefined;
-  const pilotFocusId = practiceQuestion?.id ?? returnQuestion?.ruleAnchor;
-  const inGuidedView = kind === 'home' || !!pilotStep;
+  const pilotFocusId = practiceQuestion?.id ?? returnQuestion?.ruleAnchor ?? returnReview?.ruleAnchor;
+  const inGuidedView = kind === 'home' || !!pilotStep || !!review;
   const pilotNextLesson = lessons.find(l => l.id === pilotNextLessonId)!;
   const referenceSections = lesson?.sections.filter(s => !isPilot || !pilotSteps.some(step => step.id === s.id));
+  const wasReview = useRef(false);
   useEffect(() => {
     window.history.scrollRestoration = "manual";
     if (!loaded) return;
+    const returningToStudy = route === 'home' && wasReview.current;
+    wasReview.current = !!review;
     const frame = requestAnimationFrame(() => {
       if (pilotStep) {
         const target = document.getElementById(pilotFocusId ?? pilotStep.id);
         target?.focus({ preventScroll: true });
         if (pilotFocusId) target?.scrollIntoView({ block: 'start', behavior: 'instant' });
         else window.scrollTo({ top: 0, behavior: 'instant' });
+      } else if (review) {
+        document.getElementById('guided-review-title')?.focus({ preventScroll: true });
+        window.scrollTo({ top: 0, behavior: 'instant' });
       } else if (section) {
         const target = document.getElementById(section);
         if (isPilot) target?.focus({ preventScroll: true });
         target?.scrollIntoView({ block: 'start', behavior: 'instant' });
       } else {
+        if (returningToStudy) document.getElementById('study-title')?.focus({ preventScroll: true });
         window.scrollTo({ top: 0, behavior: 'instant' });
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [route, section, pilotStep, pilotFocusId, isPilot, loaded]);
+  }, [route, section, pilotStep, pilotFocusId, isPilot, review, loaded]);
   const done = state?.studiedLessonIds || [],
     completed = state?.completedModuleIds || [],
     history = state?.history || [];
@@ -181,6 +197,7 @@ export default function Workbench({
               progress: "Progress & review",
               session: "Assessment",
               result: "Attempt review",
+              review: "Optional review",
               exercise: "Code practice",
             } as Record<string, string>
           )[kind] || "Your study space";
@@ -375,7 +392,9 @@ export default function Workbench({
             </div>
           ) : (
             <>
-              {kind === "home" && <StudyHome resume={resume} nextLesson={pilotNextLesson} />}
+              {kind === "home" && <StudyHome resume={resume} nextLesson={pilotNextLesson} review={oldestGuidedReview(state, state.serverNow)} />}
+              {review && <GuidedReview review={review} available={reviewAvailable} answer={reviewAnswer} pending={pending > 0}
+                check={(questionId, optionId) => void act({ type: 'checkGuidedReview', questionId, optionId })} />}
               {kind === "path" && (
                 <>
                   <div className="page-heading">
@@ -603,7 +622,7 @@ export default function Workbench({
                   savePlace={() => void act({ type: 'savePlace', lessonId: pilotLessonId, sectionId: pilotStep.id })}
                   nextLesson={pilotNextLesson}
                   studiedAction={studiedAction}
-                  returnQuestion={returnQuestion}
+                  feedbackReturn={feedbackReturn}
                   practice={<GuidedPractice checks={state.guidedChecks} pending={pending > 0}
                     check={(questionId, optionId) => void act({ type: 'checkGuided', questionId, optionId })} />}
                 />

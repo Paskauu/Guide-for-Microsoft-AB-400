@@ -1,12 +1,11 @@
 import { useState } from 'react';
-import { pilotQuestions, pilotRuleId, pilotStepHref } from '../content/guided-pilot';
+import { pilotQuestions, pilotRuleId, pilotStepHref, type GuidedQuestion, type PilotReview } from '../content/guided-pilot';
 import type { GuidedChecks } from '../lib/types';
 
-type Question = (typeof pilotQuestions)[number];
-
-function PracticeQuestion({ question, number, answer, pending, check }: {
-  question: Question;
-  number: number;
+function QuestionCheck({ question, label, ruleHref, answer, pending, check }: {
+  question: GuidedQuestion;
+  label?: string;
+  ruleHref: string;
   answer?: GuidedChecks[string];
   pending: boolean;
   check: (questionId: string, optionId: string) => void;
@@ -19,7 +18,7 @@ function PracticeQuestion({ question, number, answer, pending, check }: {
       event.preventDefault();
       if (selected && !checked && !pending) check(question.id, selected);
     }}>
-      <p className="pilot-meta">Question {number} of {pilotQuestions.length}</p>
+      {label && <p className="pilot-meta">{label}</p>}
       <h2 id={question.id} tabIndex={-1}>{question.prompt}</h2>
       <fieldset className="answer-options" aria-labelledby={question.id} disabled={pending || !!checked}>
         {question.options.map(option => (
@@ -35,7 +34,7 @@ function PracticeQuestion({ question, number, answer, pending, check }: {
       <div role="status" className={checked ? 'pilot-check-feedback' : undefined}>
         {checked && <><strong>{correct ? 'Correct.' : 'Not quite.'}</strong> {checked.reason}</>}
       </div>
-      {checked && !correct && <a href={pilotStepHref(`${pilotRuleId}?from=${question.id}`)}>Read the exact rule</a>}
+      {checked && !correct && <a href={ruleHref}>Read the exact rule</a>}
     </form>
   );
 }
@@ -46,8 +45,28 @@ export function GuidedPractice({ checks, pending, check }: {
   check: (questionId: string, optionId: string) => void;
 }) {
   return pilotQuestions.map((question, index) => (
-    <PracticeQuestion key={question.id} question={question} number={index + 1} answer={checks?.[question.id]} pending={pending} check={check} />
+    <QuestionCheck key={question.id} question={question} label={`Question ${index + 1} of ${pilotQuestions.length}`}
+      ruleHref={pilotStepHref(`${pilotRuleId}?from=${question.id}`)} answer={checks?.[question.id]} pending={pending} check={check} />
   ));
+}
+
+export function GuidedReview({ review, available, answer, pending, check }: {
+  review: PilotReview;
+  available: boolean;
+  answer?: GuidedChecks[string];
+  pending: boolean;
+  check: (questionId: string, optionId: string) => void;
+}) {
+  return (
+    <article className="pilot-paper pilot-review">
+      <h1 id="guided-review-title" tabIndex={-1}>Optional review</h1>
+      {available ? (
+        <QuestionCheck key={review.id} question={review} ruleHref={pilotStepHref(`${pilotRuleId}?from=${review.id}`)}
+          answer={answer} pending={pending} check={check} />
+      ) : <p>This review is not ready yet. You can return to your lesson at any time.</p>}
+      <a className="button" href="#home">Back to Study</a>
+    </article>
+  );
 }
 
 export function GuidedPracticeProgress({ checks }: { checks?: GuidedChecks }) {

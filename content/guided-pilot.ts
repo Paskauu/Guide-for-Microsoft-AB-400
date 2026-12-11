@@ -71,3 +71,41 @@ export const pilotQuestions = [
     ],
   },
 ] as const;
+
+export type GuidedQuestion = {
+  id: string;
+  prompt: string;
+  correctOption: string;
+  options: readonly { id: string; text: string; reason: string }[];
+};
+
+// Stable IDs identify saved reviews; this order breaks ties between practice checks.
+export const pilotReviews = [
+  {
+    id: 'recall-omitted-fields',
+    practiceId: pilotQuestions[0].id,
+    ruleAnchor: pilotQuestions[0].ruleAnchor,
+    prompt: 'On sample request PR-2308, Erin sends a PATCH with only the new amount. The delivery date is already set and the request is Approved. What stays the same?',
+    correctOption: 'keep-date-and-approval',
+    options: [
+      { id: 'approval-resets', text: 'The delivery date stays, but approval resets to Pending.', reason: 'Changing only the amount does not reset approval in this example. The omitted delivery date and approval keep their stored values.' },
+      { id: 'clear-date-and-approval', text: 'Both the delivery date and approval are cleared.', reason: 'Leaving fields out of this PATCH does not clear them. The delivery date and approval keep their stored values.' },
+      { id: 'keep-date-and-approval', text: 'Both the delivery date and approval stay the same.', reason: 'Only the amount was sent. The omitted delivery date and approval keep their stored values.' },
+    ],
+  },
+  {
+    id: 'recall-no-content',
+    practiceId: pilotQuestions[1].id,
+    ruleAnchor: pilotQuestions[1].ruleAnchor,
+    prompt: 'On sample request PR-2417, Nia updates the shipping address. Dataverse replies 204 No Content. What can Nia tell her colleague?',
+    correctOption: 'address-saved',
+    options: [
+      { id: 'address-saved', text: 'The address update succeeded; there is no response body.', reason: '204 confirms the update without returning a body. It does not report a purchase approval.' },
+      { id: 'address-not-saved', text: 'The address did not save because no record came back.', reason: 'The lack of a response body is expected with 204. The address update succeeded.' },
+      { id: 'purchase-approved', text: 'The purchase was approved when the address changed.', reason: '204 reports the success of the update, not a purchase approval decision.' },
+    ],
+  },
+] as const satisfies readonly (GuidedQuestion & { practiceId: string; ruleAnchor: string })[];
+
+export type PilotReview = (typeof pilotReviews)[number];
+export const pilotReviewHref = (id: PilotReview['id']) => `#review/${id}`;

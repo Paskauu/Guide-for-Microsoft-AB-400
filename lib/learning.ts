@@ -1,7 +1,7 @@
 import type { Lesson,LessonEnrichment } from "../content/types";
 export function parseStudyRoute(hash:string){
  let route:string;try{route=decodeURIComponent(hash.replace(/^#/,'' )).replace(/\/+$/,'')||'home';}catch{return {route:'not-found',section:''};}
- if(!/^(home|path|practice|progress|session|exercise)$/.test(route)&&!/^((lesson|module|result)\/[^/]+)(\/[^/]+)?$/.test(route))return {route:'not-found',section:''};
+ if(!/^(home|path|practice|progress|session|exercise)$/.test(route)&&!/^((lesson|module|result)\/[^/]+)(\/[^/]+)?$/.test(route)&&!/^review\/[^/]+$/.test(route))return {route:'not-found',section:''};
  return {route,section:route.split('/')[2]||''};
 }
 export function purchaseDecision(totalInput:string,thresholdInput:string):{valid:boolean;route:'approval'|'direct'|null;explanation:string}{
