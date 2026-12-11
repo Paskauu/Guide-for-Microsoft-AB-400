@@ -1,7 +1,8 @@
 "use client";
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef, type ReactNode } from "react";
 import {
   LayoutDashboard,
+  BookOpen,
   Route,
   ClipboardCheck,
   ChartNoAxesCombined,
@@ -29,10 +30,19 @@ import {useDialogFocus,useSmallScreen} from './accessibility';
 import ProgressTrend from './progress-trend';
 import ComparisonPractice from './comparison-practice';
 import {moduleCompletionReady} from '../lib/study-view';
-import { GuidedPilot, StudyHome } from './guided-pilot';
+import { GuidedReader, GuidedReadingLayout, StudyHome } from './guided-reader';
 import { GuidedPractice, GuidedPracticeProgress, GuidedReview } from './guided-practice';
-import { pilotLessonId, pilotNextLessonId, pilotPracticeId, pilotQuestions, pilotReviewHref, pilotReviews, pilotRuleId, pilotStepHref, pilotSteps } from '../content/guided-pilot';
+import { guidedByLesson, guidedReviews, lessonHref } from '../content/guided-lessons';
+import type { GuidedLesson } from '../content/guided-types';
+import { pilotLessonId } from '../content/guided-pilot';
+import { guidedLocation, onwardFrom } from '../lib/guided-reader';
 import { isGuidedReviewDue, oldestGuidedReview } from '../lib/guided-review';
+function ReferenceLayout({ guide, children, toc }: { guide?: GuidedLesson; children: ReactNode; toc: ReactNode }) {
+  if (guide) return <GuidedReadingLayout guide={guide}>{children}</GuidedReadingLayout>;
+  // Temporary fallback for unmigrated lessons. Remove when #22 and #23 have registered every lesson.
+  return <div className="reader-layout unmigrated-reader">{children}{toc}</div>;
+}
+
 type Coverage = {
   id: string;
   topic: string;
@@ -117,23 +127,15 @@ export default function Workbench({
   const mod = modules.find((m) => m.id === id),
     lesson = lessons.find((l) => l.id === id);
   const plannedLesson=modules.some(m=>m.lessons.some(l=>l.id===id));
-  const review = routeKind === 'review' ? pilotReviews.find(item => item.id === id) : undefined;
+  const review = routeKind === 'review' ? guidedReviews.find(item => item.id === id) : undefined;
+  const reviewGuide = review && guidedByLesson.get(review.lessonId);
   const kind=(routeKind==='module'&&!mod)||(routeKind==='lesson'&&!plannedLesson)||(routeKind==='review'&&!review)?'not-found':routeKind;
   const reviewAnswer = review && state?.guidedReviewChecks?.[review.id];
   const reviewAvailable = !!(reviewAnswer || (review && state && isGuidedReviewDue(state, review, state.serverNow)));
-  const isPilot = kind === 'lesson' && lesson?.id === pilotLessonId;
-  const practiceQuestion = isPilot ? pilotQuestions.find(question => question.id === section) : undefined;
-  const returnQuestion = isPilot ? pilotQuestions.find(question => section === `${pilotRuleId}?from=${question.id}`) : undefined;
-  const returnReview = isPilot ? pilotReviews.find(item => state?.guidedReviewChecks?.[item.id] && section === `${pilotRuleId}?from=${item.id}`) : undefined;
-  const feedbackReturn = returnQuestion ? {
-    href: pilotStepHref(returnQuestion.id), label: `Back to question ${pilotQuestions.indexOf(returnQuestion) + 1}`,
-  } : returnReview ? { href: pilotReviewHref(returnReview.id), label: 'Back to review answer' } : undefined;
-  const stepId = practiceQuestion ? pilotPracticeId : feedbackReturn ? pilotRuleId : section;
-  const pilotStep = isPilot ? (stepId ? pilotSteps.find(step => step.id === stepId) : pilotSteps[0]) : undefined;
-  const pilotFocusId = practiceQuestion?.id ?? returnQuestion?.ruleAnchor ?? returnReview?.ruleAnchor;
-  const inGuidedView = kind === 'home' || !!pilotStep || !!review;
-  const pilotNextLesson = lessons.find(l => l.id === pilotNextLessonId)!;
-  const referenceSections = lesson?.sections.filter(s => !isPilot || !pilotSteps.some(step => step.id === s.id));
+  const guide = kind === 'lesson' && lesson ? guidedByLesson.get(lesson.id) : undefined;
+  const { step, focusId, feedbackReturn } = guide ? guidedLocation(guide, section, state?.guidedReviewChecks) : {};
+  const referenceSections = lesson?.sections.filter(s => !guide?.steps.some(step => step.id === s.id));
+  const onward = lesson && onwardFrom(modules, lesson.id);
   const wasReview = useRef(false);
   useEffect(() => {
     window.history.scrollRestoration = "manual";
@@ -141,17 +143,17 @@ export default function Workbench({
     const returningToStudy = route === 'home' && wasReview.current;
     wasReview.current = !!review;
     const frame = requestAnimationFrame(() => {
-      if (pilotStep) {
-        const target = document.getElementById(pilotFocusId ?? pilotStep.id);
+      if (step) {
+        const target = document.getElementById(focusId ?? step.id);
         target?.focus({ preventScroll: true });
-        if (pilotFocusId) target?.scrollIntoView({ block: 'start', behavior: 'instant' });
+        if (focusId) target?.scrollIntoView({ block: 'start', behavior: 'instant' });
         else window.scrollTo({ top: 0, behavior: 'instant' });
       } else if (review) {
         document.getElementById('guided-review-title')?.focus({ preventScroll: true });
         window.scrollTo({ top: 0, behavior: 'instant' });
       } else if (section) {
         const target = document.getElementById(section);
-        if (isPilot) target?.focus({ preventScroll: true });
+        target?.focus({ preventScroll: true });
         target?.scrollIntoView({ block: 'start', behavior: 'instant' });
       } else {
         if (returningToStudy) document.getElementById('study-title')?.focus({ preventScroll: true });
@@ -159,14 +161,14 @@ export default function Workbench({
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [route, section, pilotStep, pilotFocusId, isPilot, review, loaded]);
+  }, [route, section, step, focusId, review, loaded]);
   const done = state?.studiedLessonIds || [],
     completed = state?.completedModuleIds || [],
     history = state?.history || [];
   const studied = !!lesson && done.includes(lesson.id);
   const studiedAction = lesson && (
     <button
-      className={pilotStep ? "button" : "button primary"}
+      className={step ? "button" : "button primary"}
       disabled={pending > 0}
       onClick={() => act({ type: "markStudied", lessonId: lesson.id, studied: !studied })}
     >
@@ -179,30 +181,16 @@ export default function Workbench({
   );
   const reading = state?.readingPosition;
   const savedLesson = lessons.find(l => l.id === reading?.lessonId);
-  const savedSection = savedLesson?.sections.find(s => s.id === reading?.sectionId);
+  const savedGuide = savedLesson && guidedByLesson.get(savedLesson.id);
+  const savedSection = savedGuide?.steps.find(s => s.id === reading?.sectionId) ?? savedLesson?.sections.find(s => s.id === reading?.sectionId);
   const resume = savedLesson && savedSection ? {
-    href: `#lesson/${savedLesson.id}/${savedSection.id}`,
+    href: lessonHref(savedLesson.id, savedSection.id),
     title: savedSection.title,
   } : undefined;
-  const getTitle = () =>
-    kind === "lesson"
-      ? lesson?.title
-      : kind === "module"
-        ? mod?.title
-        : (
-            {
-              home: "Study",
-              path: "Learning path",
-              practice: "Practice & mock exams",
-              progress: "Progress & review",
-              session: "Assessment",
-              result: "Attempt review",
-              review: "Optional review",
-              exercise: "Code practice",
-            } as Record<string, string>
-          )[kind] || "Your study space";
+  const homeLesson = (resume && savedLesson) || lessons.find(l => l.id === pilotLessonId) || lessons[0];
+  const reviewOffer = state ? oldestGuidedReview(state, state.serverNow) : undefined;
   return (
-    <div className={inGuidedView ? 'app-shell pilot-shell' : 'app-shell'}>
+    <div className="app-shell v2-shell">
       <a
         className="skip"
         href="#main-content"
@@ -235,7 +223,7 @@ export default function Workbench({
           </span>
         </a>
         <div className="sidebar-label">WORKSPACE</div>
-        <nav aria-label="Main navigation">
+        <nav aria-label="Workspace shortcuts">
           {([
             [LayoutDashboard, "home", "Study"],
             [Route, "path", "Learning path"],
@@ -314,8 +302,8 @@ export default function Workbench({
         />
       )}
       <div className="workspace">
-        <header className="topbar">
-          <div className="topbar-context">
+        <header className="topbar v2-header">
+          <div className="v2-brand-row">
             <button
               className="icon-button mobile-menu"
               aria-label="Open navigation"
@@ -323,10 +311,17 @@ export default function Workbench({
             >
               <Menu size={21} />
             </button>
-            <span>AB-400</span>
-            <ChevronRight size={14} />
-            <b>{kind === "lesson" ? "Lesson" : getTitle()}</b>
+            <a className="v2-brand" href="#home" onClick={event => { event.preventDefault(); void go('home'); }}>
+              <span className="v2-brand-icon"><BookOpen size={17} aria-hidden="true" /></span>
+              <span>Guide for Microsoft AB-400<small>Independent study guide</small></span>
+            </a>
           </div>
+          <nav className="v2-nav" aria-label="Main navigation">
+            {([[BookOpen, 'home', 'Study'], [Route, 'path', 'Learning path'], [ClipboardCheck, 'practice', 'Practice'], [ChartNoAxesCombined, 'progress', 'Progress']] as const).map(([Icon, destination, label]) => (
+              <a key={destination} className={`nav-link${kind === destination ? ' active' : ''}`} aria-current={kind === destination ? 'page' : undefined} href={`#${destination}`}
+                onClick={event => { event.preventDefault(); void go(destination); }}><Icon size={16} aria-hidden="true" />{label}</a>
+            ))}
+          </nav>
           <div className="topbar-actions">
             <button
               aria-label="Search the curriculum"
@@ -337,7 +332,7 @@ export default function Workbench({
               <span>Search the curriculum</span>
             </button>
             <button
-              className="icon-button"
+              className="button v2-theme"
               aria-label="Toggle light and dark theme"
               onClick={() =>
                 act({
@@ -349,7 +344,8 @@ export default function Workbench({
                 })
               }
             >
-              {state?.theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}
+              {state?.theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+              <span>{state?.theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
             </button>
             <div
               className={`sync-indicator ${error ? "failed" : ""}`}
@@ -378,7 +374,7 @@ export default function Workbench({
         <main
           tabIndex={-1}
           id="main-content"
-          className={`main ${kind === "lesson" ? "reader-main" : ""} ${inGuidedView ? 'pilot-main' : ''}`}
+          className={`main v2-main${kind === 'home' ? ' study-main' : ''}${kind === 'lesson' ? ' reader-main' : ''}`}
         >
           {!state ? (
             <div className="loading">
@@ -392,8 +388,9 @@ export default function Workbench({
             </div>
           ) : (
             <>
-              {kind === "home" && <StudyHome resume={resume} nextLesson={pilotNextLesson} review={oldestGuidedReview(state, state.serverNow)} />}
-              {review && <GuidedReview review={review} available={reviewAvailable} answer={reviewAnswer} pending={pending > 0}
+              {kind === "home" && homeLesson && <StudyHome lesson={homeLesson} guide={guidedByLesson.get(homeLesson.id)} resume={resume}
+                onward={onwardFrom(modules, homeLesson.id)} review={reviewOffer} reviewTitle={lessons.find(l => l.id === reviewOffer?.lessonId)?.title} />}
+              {review && reviewGuide && <GuidedReview review={review} guide={reviewGuide} available={reviewAvailable} answer={reviewAnswer} pending={pending > 0}
                 check={(questionId, optionId) => void act({ type: 'checkGuidedReview', questionId, optionId })} />}
               {kind === "path" && (
                 <>
@@ -613,24 +610,38 @@ export default function Workbench({
                   </details>
                 </>
               )}
-              {pilotStep && (
-                <GuidedPilot
-                  key={pilotStep.id}
-                  step={pilotStep}
-                  saved={reading?.lessonId === pilotLessonId && reading.sectionId === pilotStep.id}
+              {guide && step && lesson && onward && (
+                <GuidedReader
+                  key={`${guide.lessonId}/${step.id}`}
+                  guide={guide}
+                  step={step}
+                  saved={reading?.lessonId === lesson.id && reading.sectionId === step.id}
+                  savePlace={() => void act({ type: 'savePlace', lessonId: lesson.id, sectionId: step.id })}
+                  onward={onward}
                   pending={pending > 0}
-                  savePlace={() => void act({ type: 'savePlace', lessonId: pilotLessonId, sectionId: pilotStep.id })}
-                  nextLesson={pilotNextLesson}
                   studiedAction={studiedAction}
                   feedbackReturn={feedbackReturn}
-                  practice={<GuidedPractice checks={state.guidedChecks} pending={pending > 0}
+                  reference={lessonHref(lesson.id, referenceSections?.[0]?.id ?? 'lesson-check-title')}
+                  exercise={lesson.moduleId === 'M03'}
+                  practice={<GuidedPractice guide={guide} checks={state.guidedChecks} pending={pending > 0}
                     check={(questionId, optionId) => void act({ type: 'checkGuided', questionId, optionId })} />}
                 />
               )}
-              {kind === "lesson" && !pilotStep &&
-                (lesson && referenceSections ? (
-                  <div className="reader-layout">
-                    <article className="lesson-article">
+              {kind === "lesson" && !step &&
+                (lesson && referenceSections && onward ? (
+                  <ReferenceLayout guide={guide} toc={
+                    <aside className="lesson-toc">
+                      <p className="eyebrow">IN THIS LESSON</p>
+                      {referenceSections.map((s, i) => (
+                        <button className={section === s.id ? "active" : ""} key={s.id} onClick={() => go(`lesson/${lesson.id}/${s.id}`)}>
+                          <span>{String(i + 1).padStart(2, "0")}</span>{s.title}
+                        </button>
+                      ))}
+                      {lesson.moduleId === "M03" && <button className="toc-exercise" onClick={() => go("exercise")}><Code2 size={16} />Try the JSON exercise</button>}
+                      <p className="caption">Use “Save my place” to resume at this section in the same browser.</p>
+                    </aside>
+                  }>
+                    <article className={`lesson-article${guide ? ' pilot-paper' : ''}`}>
                       <button
                         className="text-button back"
                         onClick={() => go(`module/${lesson.moduleId}`)}
@@ -641,7 +652,7 @@ export default function Workbench({
                         {lesson.id} · {lesson.minutes} MIN ESTIMATED
                       </p>
                       <h1>{lesson.title}</h1>
-                      {isPilot && <p className="callout neutral">Technical reference · <a href={pilotStepHref(pilotRuleId)}>Return to the guided lesson</a></p>}
+                      {guide && <p className="callout neutral">Technical reference · <a href={lessonHref(lesson.id, guide.steps[1].id)}>Return to the guided lesson</a></p>}
                       <p className="lesson-outcome">{lesson.outcome}</p>
                       <div className="lesson-source-label">
                         <span className="badge green">Available lesson</span>
@@ -654,11 +665,15 @@ export default function Workbench({
                         can study the examples without a Microsoft account or
                         environment.
                       </div>
+                      {guide && <ul className="pilot-reference-links">
+                        {referenceSections.map(s => <li key={s.id}><a href={lessonHref(lesson.id, s.id)}>{s.title}</a></li>)}
+                        <li><a href={lessonHref(lesson.id, 'lesson-check-title')}>Existing lesson check</a></li>
+                      </ul>}
                       {referenceSections.map((s, i) => (
                         <section
                           className="lesson-section"
                           id={s.id}
-                          tabIndex={isPilot ? -1 : undefined}
+                          tabIndex={-1}
                           key={s.id}
                         >
                           <div className="section-kicker">
@@ -733,7 +748,7 @@ export default function Workbench({
                       </section>
                       <section className="lesson-check-panel" aria-labelledby="lesson-check-title">
                         <p className="eyebrow">APPLY THIS LESSON · {lesson.id}</p>
-                        <h2 id="lesson-check-title" tabIndex={isPilot ? -1 : undefined}>Check your understanding</h2>
+                        <h2 id="lesson-check-title" tabIndex={-1}>Check your understanding</h2>
                         <p>{lessonQuestionCounts[lesson.id]||0} original questions about this lesson. Each confirmed answer explains every alternative. Allow about 8–12 extra minutes, including feedback, and retake whenever useful.</p>
                         <p className="caption">This check does not add a module-completion requirement. Lesson study and the module check remain separate.</p>
                         {state.activeAttempt?.mode==='lesson'&&state.activeAttempt.lessonId===lesson.id?<button className="button primary" onClick={()=>go('session')}>Continue this lesson check<ArrowRight size={15}/></button>:<button className="button primary" disabled={pending>0||!!state.activeAttempt||!lessonQuestionCounts[lesson.id]} onClick={async()=>{if(await act({type:'start',mode:'lesson',lessonId:lesson.id,moduleIds:[lesson.moduleId]}))go('session');}}>Start lesson check<ArrowRight size={15}/></button>}
@@ -747,57 +762,11 @@ export default function Workbench({
                         </p>
                         <div className="button-row">
                           {studiedAction}
-                          <button
-                            className="button"
-                            onClick={() => {
-                              const n =
-                                modules
-                                  .find((m) => m.id === lesson.moduleId)
-                                  ?.lessons.findIndex(
-                                    (l) => l.id === lesson.id,
-                                  ) ?? 0;
-                              const nextId = modules.find(
-                                (m) => m.id === lesson.moduleId,
-                              )?.lessons[n + 1]?.id;
-                              go(
-                                nextId
-                                  ? `lesson/${nextId}`
-                                  : `module/${lesson.moduleId}`,
-                              );
-                            }}
-                          >
-                            Continue
-                            <ArrowRight size={16} />
-                          </button>
+                          <a className="button" href={onward.href}>{onward.label}<ArrowRight size={16} aria-hidden="true" /></a>
                         </div>
                       </div>
                     </article>
-                    <aside className="lesson-toc">
-                      <p className="eyebrow">IN THIS LESSON</p>
-                      {referenceSections.map((s, i) => (
-                        <button
-                          className={section === s.id ? "active" : ""}
-                          key={s.id}
-                          onClick={() => go(`lesson/${lesson.id}/${s.id}`)}
-                        >
-                          <span>{String(i + 1).padStart(2, "0")}</span>
-                          {s.title}
-                        </button>
-                      ))}
-                      {lesson.moduleId === "M03" && (
-                        <button
-                          className="toc-exercise"
-                          onClick={() => go("exercise")}
-                        >
-                          <Code2 size={16} />
-                          Try the JSON exercise
-                        </button>
-                      )}
-                      <p className="caption">
-                        Use “Save my place” to resume at this section in the same browser.
-                      </p>
-                    </aside>
-                  </div>
+                  </ReferenceLayout>
                 ) : (
                   <div className="production-state">
                     <span className="badge">CONTENT IN PRODUCTION</span>
@@ -868,7 +837,7 @@ export default function Workbench({
                       <span>Finished assessments</span>
                     </div>
                   </div>
-                  <GuidedPracticeProgress checks={state.guidedChecks} />
+                  <GuidedPracticeProgress checks={state.guidedChecks} reviewChecks={state.guidedReviewChecks} />
                   <ProgressTrend history={history} go={go}/>
                   <div className="section-heading">
                     <h2>Latest result by topic</h2>

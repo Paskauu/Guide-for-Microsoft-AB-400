@@ -1,11 +1,10 @@
 import type { Section } from './types';
+import type { GuidedLessonSpec } from './guided-types';
 
 export const pilotLessonId = 'M03.L01';
-export const pilotNextLessonId = 'M03.L02';
-export const pilotRuleId = 'update-rule';
-export const pilotPracticeId = 'guided-practice';
-export const pilotTitle = 'Update one Dataverse field';
-export const pilotRecord = {
+const pilotRuleId = 'update-rule';
+const pilotPracticeId = 'guided-practice';
+const pilotRecord = {
   id: 'PR-1042',
   before: 'Office equipmnt',
   after: 'Office equipment',
@@ -44,10 +43,8 @@ export const pilotSteps = [
   },
 ] as const satisfies readonly (Section & { label: string; eyebrow: string })[];
 
-export const pilotStepHref = (sectionId: string) => `#lesson/${pilotLessonId}/${sectionId}`;
-
 // These IDs identify saved checks. Keep their meaning stable and out of the assessment banks.
-export const pilotQuestions = [
+const pilotQuestions = [
   {
     id: 'guided-update-omission',
     prompt: 'Maya sends only the corrected title. What happens to the amount and approval status of PR-1042?',
@@ -72,19 +69,11 @@ export const pilotQuestions = [
   },
 ] as const;
 
-export type GuidedQuestion = {
-  id: string;
-  prompt: string;
-  correctOption: string;
-  options: readonly { id: string; text: string; reason: string }[];
-};
-
 // Stable IDs identify saved reviews; this order breaks ties between practice checks.
-export const pilotReviews = [
+const pilotReviews = [
   {
     id: 'recall-omitted-fields',
-    practiceId: pilotQuestions[0].id,
-    ruleAnchor: pilotQuestions[0].ruleAnchor,
+    practiceId: 'guided-update-omission',
     prompt: 'On sample request PR-2308, Erin sends a PATCH with only the new amount. The delivery date is already set and the request is Approved. What stays the same?',
     correctOption: 'keep-date-and-approval',
     options: [
@@ -95,8 +84,7 @@ export const pilotReviews = [
   },
   {
     id: 'recall-no-content',
-    practiceId: pilotQuestions[1].id,
-    ruleAnchor: pilotQuestions[1].ruleAnchor,
+    practiceId: 'guided-update-no-content',
     prompt: 'On sample request PR-2417, Nia updates the shipping address. Dataverse replies 204 No Content. What can Nia tell her colleague?',
     correctOption: 'address-saved',
     options: [
@@ -105,7 +93,38 @@ export const pilotReviews = [
       { id: 'purchase-approved', text: 'The purchase was approved when the address changed.', reason: '204 reports the success of the update, not a purchase approval decision.' },
     ],
   },
-] as const satisfies readonly (GuidedQuestion & { practiceId: string; ruleAnchor: string })[];
+] as const;
 
-export type PilotReview = (typeof pilotReviews)[number];
-export const pilotReviewHref = (id: PilotReview['id']) => `#review/${id}`;
+export const guidedM03L01 = {
+  lessonId: pilotLessonId,
+  title: 'Update one',
+  accent: 'Dataverse field',
+  topic: 'Dataverse',
+  lead: 'Maya needs to fix a title on a purchase request. See how to keep its amount and approval status unchanged.',
+  steps: pilotSteps,
+  worked: {
+    kind: 'comparison', reference: pilotRecord.id, label: 'Purchase request', title: 'Maya’s request',
+    rows: [
+      { label: 'Title', before: pilotRecord.before, after: pilotRecord.after },
+      { label: 'Amount', before: pilotRecord.amount, after: pilotRecord.amount },
+      { label: 'Approval', before: pilotRecord.approval, after: pilotRecord.approval },
+    ],
+  },
+  result: 'Dataverse saves the new title on the same record. The amount and approval status stay as they were.',
+  context: 'A record is one saved item. Here, it is Maya’s purchase request.',
+  depth: {
+    label: 'Read the PATCH request',
+    html: `<p>In the creation example, <code>ab_name</code> was <strong>${pilotRecord.id}</strong>. For this update exercise, the existing row is already set up with “${pilotRecord.before}” as its title. The request reference stays ${pilotRecord.id}, and the row ID stays the same. This PATCH changes only the title; no other field changes in this example.</p>
+<p>Here is the same change in HTTP, the rules a client and a service use to exchange messages. The body uses JSON, a text format for named values. The authorization header is omitted from this reading example.</p>
+<pre tabindex="0" aria-label="Example Dataverse update request"><code>PATCH /api/data/v9.2/ab_purchaserequests(11111111-1111-1111-1111-111111111111)
+If-Match: *
+Content-Type: application/json
+
+${JSON.stringify({ ab_name: pilotRecord.after })}</code></pre>
+<p>Leaving out a field is different from sending <code>null</code>, which can clear an optional field. Rules or automation in a real environment may change additional data.</p>
+<p><code>If-Match: *</code> prevents Dataverse from creating a missing row. It does not check a specific version; for that, use the row’s exact ETag where optimistic concurrency is supported.</p>
+<a href="https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/update-delete-table-rows" target="_blank" rel="noreferrer">Microsoft Learn: Update and delete table rows</a>`,
+  },
+  practice: pilotQuestions,
+  reviews: pilotReviews,
+} satisfies GuidedLessonSpec;
