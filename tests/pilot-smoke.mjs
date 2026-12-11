@@ -67,7 +67,7 @@ try {
     });
   }
   async function js(expression) {
-    const { result, exceptionDetails } = await cdp('Runtime.evaluate', { expression, returnByValue: true });
+    const { result, exceptionDetails } = await cdp('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
     if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
     return result.value;
   }
@@ -77,7 +77,25 @@ try {
     const { result } = await cdp('Runtime.evaluate', { expression: element(selector) });
     assert.ok(result.objectId, `Missing click target: ${selector}`);
     await cdp('DOM.scrollIntoViewIfNeeded', { objectId: result.objectId });
-    return js(`(() => { const { x, y, width, height } = ${element(selector)}.getBoundingClientRect(); return { x: x+width/2, y: y+height/2 }; })()`);
+    let point;
+    await waitFor(async () => {
+      point = await js(`(async () => {
+        const target = ${element(selector)};
+        const center = () => {
+          const { x, y, width, height } = target.getBoundingClientRect();
+          return { x: Math.floor(x + width / 2), y: Math.floor(y + height / 2) };
+        };
+        if (!target) return null;
+        const before = center();
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const { x, y } = center();
+        return target === ${element(selector)} && x === before.x && y === before.y &&
+          !target.closest(':disabled, [aria-disabled="true"]') &&
+          target.contains(document.elementFromPoint(x, y)) ? { x, y } : null;
+      })()`);
+      return point;
+    }, `stable, enabled hit target: ${selector}`);
+    return point;
   }
   async function click(selector) {
     const point = await targetPoint(selector);
@@ -94,8 +112,8 @@ try {
     const { data } = await cdp('Page.captureScreenshot');
     await writeFile(join(output, `${name}.png`), Buffer.from(data, 'base64'));
   }
-  async function viewport(width) {
-    await cdp('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+  async function viewport(width, height = 900) {
+    await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
   }
   const at = hash => waitFor(() => js(`location.hash === ${JSON.stringify(`#${hash}`)}`), hash);
   const ready = () => waitFor(async () => (await text('.sync-indicator')) === 'Saved locally', 'local study loaded');

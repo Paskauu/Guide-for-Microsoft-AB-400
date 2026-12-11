@@ -101,7 +101,6 @@
 .pilot-depth pre { margin: 0 0 1rem; overflow: auto; padding: 0.75rem; background: var(--code); color: #eef4fb; border-radius: 0.375rem; font-size: 0.8125rem; }
 .pilot-question { border-top: 1px solid var(--line); padding: 1rem 0; }
 .pilot-question h2, .pilot-practice-progress h2 { margin: 0.35rem 0 0.75rem; font-size: 1.125rem; font-weight: 650; }
-.pilot-question h2, .pilot-copy [tabindex] { scroll-margin-top: 5.5rem; }
 .pilot-question .answer-option { font-size: 0.9375rem; }
 .pilot-question .answer-option > input { position: static; opacity: 1; flex: none; width: 1rem; height: 1rem; accent-color: var(--blue); }
 .pilot-question .button { min-height: 2.75rem; }

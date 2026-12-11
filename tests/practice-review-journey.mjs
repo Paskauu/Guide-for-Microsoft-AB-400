@@ -30,6 +30,14 @@ export async function practiceJourney({ cdp, js, text, click, key, visit, at, wa
     assert.equal(exceptionDetails, undefined, JSON.stringify(exceptionDetails));
     return result.value;
   }
+  await checkRuleReturnFocus({ js, text, click, key, visit, at, waitFor, viewport, screenshot });
+  // The wrong-answer focus probe must not contaminate the predecessor fixture.
+  const { origin, pathname } = await js('({ origin: location.origin, pathname: location.pathname })');
+  await cdp('Page.navigate', { url: 'about:blank' });
+  await waitFor(() => js('location.href === "about:blank"'), 'detach before resetting disposable probe data');
+  await cdp('Storage.clearDataForOrigin', { origin, storageTypes: 'indexeddb' });
+  await cdp('Page.navigate', { url: origin + pathname });
+  await waitFor(async () => (await text('.sync-indicator')) === 'Saved locally', 'fresh store for predecessor fixture');
   await storage(legacy);
   await reload();
   assert.deepEqual(await storage(), legacy);
@@ -53,6 +61,7 @@ export async function practiceJourney({ cdp, js, text, click, key, visit, at, wa
     await visit('home', 'Update one');
     assert.equal(await js('document.documentElement.dataset.theme'), 'dark');
     assert.equal(await text('main .button.primary'), 'Continue lesson');
+    await waitFor(() => js('scrollY === 0 && document.querySelector("main .button.primary")?.hash === "#lesson/M03.L01/json-types"'), 'Study settles at saved Continue');
     await click('main .button.primary');
     await waitFor(() => js('location.hash === "#lesson/M03.L01/json-types" && document.activeElement.id === "json-types"'), 'Continue reaches the exact saved section');
     assert.equal(await text('#json-types h2'), 'Read objects, arrays and values in JSON');
@@ -79,10 +88,11 @@ export async function practiceJourney({ cdp, js, text, click, key, visit, at, wa
   const check = form => `${form} button[type=submit]`;
   const choice = (form, option) => `${form} label:has(input[value="${option}"])`;
   const feedback = form => `${form} [role=status]`;
+  const practiceAtTop = () => waitFor(() => js('document.activeElement.id === "guided-practice" && scrollY === 0'), 'practice heading focus and scroll');
   const openPractice = async () => {
     await click(primary);
     await at(practice);
-    await waitFor(() => js('document.activeElement.id === "guided-practice"'), 'practice heading focus');
+    await practiceAtTop();
   };
   const advance = async () => {
     await click(primary);
@@ -90,6 +100,7 @@ export async function practiceJourney({ cdp, js, text, click, key, visit, at, wa
     await waitFor(async () => (await text('main h1')) === 'Dataverse Web API operations and metadata', 'real next lesson');
   };
   await visit(rule, 'Send only the fields you want to change');
+  await waitFor(() => js('document.activeElement.id === "update-rule" && scrollY === 0'), 'rule heading focus and scroll');
   assert.equal(await js(`document.querySelector('${primary}').hash`), `#${practice}`, 'the rule must lead to guided practice');
   await openPractice();
   assert.match(await text(`#${firstId}`), /Maya.*title.*amount and approval/i);
@@ -108,7 +119,7 @@ export async function practiceJourney({ cdp, js, text, click, key, visit, at, wa
   assert.equal(await js('innerWidth'), 320);
   assert.equal(await js('document.documentElement.scrollWidth'), await js('document.documentElement.clientWidth'));
   await screenshot('guided-practice-unanswered-320-dark');
-  await waitFor(() => js('document.activeElement.id === "guided-practice"'), 'practice starts at its heading');
+  await practiceAtTop();
   const { nodes } = await cdp('Accessibility.getFullAXTree');
   assert.deepEqual(nodes.filter(node => node.role?.value === 'radio').map(node => node.name?.value), [
     'Both fields reset to their defaults.', 'Both fields keep their stored values.',
@@ -154,7 +165,9 @@ export async function practiceJourney({ cdp, js, text, click, key, visit, at, wa
 
   await viewport(1440);
   await visit(practice, 'Practice the update');
+  await practiceAtTop();
   await click(choice(second, 'updated-no-body'));
+  await waitFor(() => js(`document.querySelector('${second} input:checked')?.value === 'updated-no-body' && document.querySelector('${check(second)}').matches(':enabled[aria-disabled="false"]')`), 'correct radio selected and Check enabled');
   assert.equal(await text(feedback(second)), '');
   await click(check(second));
   await waitFor(async () => /^Correct/.test(await text(feedback(second))), 'correct feedback');
@@ -183,6 +196,7 @@ export async function practiceJourney({ cdp, js, text, click, key, visit, at, wa
   console.log('PASS: reload retains exactly both guided checks and all legacy data; separate 2 checked and 1/2 correct');
 
   // Deliberately resume only after the exact paused-record comparison above.
+  await waitFor(() => js('scrollY === 0'), 'paused assessment settles before Resume');
   await click('.pause-cover button');
   await waitFor(() => js('document.querySelector(".answer-options input:checked")?.value === "b"'), 'the original mock resumes with the saved answer');
   assert.match(await text('.question-topline'), /QUESTION 2 OF 3/);
@@ -192,7 +206,74 @@ export async function practiceJourney({ cdp, js, text, click, key, visit, at, wa
   assert.equal(resumed.running, true);
   assert.notEqual(resumed.controlToken, legacy.activeAttempt.controlToken);
   assert.deepEqual(resumed.answers, legacy.activeAttempt.answers);
+  await waitFor(() => js('document.activeElement.matches(".question-prompt")'), 'resumed question receives focus before Pause');
   await click('.assessment-layout button:has(svg.lucide-pause)');
   await waitFor(async () => (await text('.timer small')) === 'Paused', 'pause control still works');
   console.log('PASS: existing mock can take control and render the original question and saved answer only after explicit Resume');
+}
+
+async function checkRuleReturnFocus({ js, text, click, key, visit, at, waitFor, viewport, screenshot }) {
+  const lesson = 'lesson/M03.L01';
+  const question = 'guided-update-no-content';
+  const rule = 'pilot-rule-no-content';
+  const form = `form:has(#${question})`;
+  const submit = `${form} button[type=submit]`;
+  const ruleHref = `${lesson}/update-rule?from=${question}`;
+  const backHref = `${lesson}/${question}`;
+  const enter = () => key('Enter', 'Enter', 13, '\r');
+  const tabTo = async selector => {
+    await key('Tab', 'Tab', 9);
+    assert.ok(await js(`document.activeElement.matches(${JSON.stringify(`${selector}:focus-visible`)})`), `Tab reaches ${selector}`);
+  };
+  const focus = id => waitFor(() => js(`document.activeElement.id === '${id}'`), `${id} receives focus`);
+  const failures = [];
+  async function measure(id, width, height) {
+    await focus(id);
+    const bounds = await js(`(async () => {
+      await document.fonts.ready;
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const target = document.getElementById('${id}');
+      const headerBottom = document.querySelector('.topbar').getBoundingClientRect().bottom;
+      const range = document.createRange();
+      range.selectNodeContents(target);
+      const line = [...range.getClientRects()].find(rect => rect.width && rect.height);
+      return { viewport: [innerWidth, innerHeight], headerBottom, scrollY,
+        targetTop: target.getBoundingClientRect().top, lineTop: line.top, lineBottom: line.bottom,
+        focused: document.activeElement === target,
+        hit: target.contains(document.elementFromPoint(line.x + line.width / 2, line.y + line.height / 2)) };
+    })()`);
+    assert.deepEqual(bounds.viewport, [width, height]);
+    console.log(`FOCUS ${width}x${height} ${id}: ${JSON.stringify(bounds)}`);
+    if (!(bounds.focused && bounds.lineTop >= bounds.headerBottom && bounds.lineBottom <= height && bounds.hit)) {
+      failures.push(`${width}x${height} ${id}`);
+    }
+    await screenshot(`focus-${width}x${height}-${id}`);
+  }
+  await visit(`${lesson}/guided-practice`, 'Practice the update');
+  await waitFor(() => js('document.activeElement.id === "guided-practice" && scrollY === 0'), 'practice heading focus and scroll');
+  await click(`${form} label:has(input[value="nothing-saved"])`);
+  await waitFor(() => js(`document.querySelector('${form} input:checked')?.value === 'nothing-saved' && document.querySelector('${submit}').matches(':enabled[aria-disabled="false"]')`), 'wrong question 2 choice selected and Check enabled');
+  await click(submit);
+  await waitFor(async () => /Not quite.*update succeeded/s.test(await text(`${form} [role=status]`)), 'wrong question 2 feedback');
+
+  for (const [width, height] of [[1440, 900], [320, 180]]) {
+    await viewport(width, height);
+    if (width === 320) await tabTo(submit); // Checked, but still keyboard-focusable.
+    await tabTo(`${form} a[href="#${ruleHref}"]`);
+    await enter();
+    await at(ruleHref);
+    await measure(rule, width, height);
+    assert.match(await text(`#${rule}`), /204 No Content.*update succeeded/s);
+    const back = `main a[href="#${backHref}"]`;
+    assert.equal(await text(back), 'Back to question 2');
+    await tabTo(back);
+    await enter();
+    await at(backHref);
+    await measure(question, width, height);
+    assert.equal(await js(`document.querySelector('${form} input:checked')?.value`), 'nothing-saved');
+    assert.match(await text(`${form} [role=status]`), /Not quite.*update succeeded/s);
+  }
+  assert.deepEqual(failures, [], 'Question 2 rule and return must each expose focused text below the sticky header');
+  console.log('PASS: keyboard question 2 rule and exact return expose focused text at 1440×900 and 320×180');
+  await viewport(1440);
 }
