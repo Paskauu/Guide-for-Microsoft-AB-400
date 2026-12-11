@@ -44,7 +44,7 @@ export function StudyHome({ resume, nextLesson, review }: {
       <section className="pilot-hero" aria-labelledby="study-title">
         <div>
           <p className="pilot-meta">Guided lesson · Dataverse</p>
-          <h1 id="study-title">Update one <span>Dataverse field</span></h1>
+          <h1 id="study-title" tabIndex={-1}>Update one <span>Dataverse field</span></h1>
           <p className="pilot-lead">Maya needs to fix a title on a purchase request. See how to keep its amount and approval status unchanged.</p>
           <a className="button primary" href={resume?.href ?? pilotStepHref(exampleStep.id)}>
             {resume ? 'Continue lesson' : 'Start lesson'} <ArrowRight size={17} aria-hidden="true" />

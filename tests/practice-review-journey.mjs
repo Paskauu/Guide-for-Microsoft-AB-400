@@ -67,6 +67,8 @@ export async function practiceJourney({ cdp, js, text, click, key, visit, at, wa
     assert.deepEqual(await storage(), seed);
   }
   assert.equal(await noOffer(), true, 'fresh Study has no review section to reserve space');
+  assert.equal(await js('document.activeElement.tagName'), 'BODY', 'initial Study does not move focus');
+  console.log('PASS: fresh Study does not move focus');
   await checkRuleReturnFocus({ js, text, click, key, visit, at, waitFor, viewport, screenshot });
   // The wrong-answer focus probe must not contaminate the predecessor fixture.
   const { origin, pathname } = await js('({ origin: location.origin, pathname: location.pathname })');
@@ -272,6 +274,7 @@ export async function practiceJourney({ cdp, js, text, click, key, visit, at, wa
   await screenshot('guided-review-due-1440-dark');
   await viewport(320, 360);
   await openReview(reviewFirst, /PR-2308.*new amount.*delivery date/i);
+  console.log('PASS: entering review focuses the Optional review heading');
   assert.equal(await js('innerWidth'), 320);
   assert.equal(await js('document.documentElement.scrollWidth'), await js('document.documentElement.clientWidth'));
   const { nodes: reviewNodes } = await cdp('Accessibility.getFullAXTree');
@@ -285,9 +288,31 @@ export async function practiceJourney({ cdp, js, text, click, key, visit, at, wa
   await key(' ', 'Space', 32, ' ');
   assert.equal(await js(`document.querySelector('${reviewForm} input:checked')?.value`), 'approval-resets');
   assert.equal(await text(feedback(reviewForm)), '');
-  await click(backToStudy);
-  await expectOffer(reviewFirst);
+  await key('Tab', 'Tab', 9);
+  assert.ok(await js(`document.activeElement.matches('${check(reviewForm)}:focus-visible')`));
+  await key('Tab', 'Tab', 9);
+  assert.ok(await js(`document.activeElement.matches('${backToStudy}:focus-visible')`));
+  await key('Enter', 'Enter', 13, '\r');
+  await at('home');
+  await waitFor(() => js('scrollY === 0 && !!document.getElementById("study-title")'), 'keyboard return settles at Study');
+  const returnFocus = await js(`(async () => {
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const target = document.activeElement;
+    const bounds = target.getBoundingClientRect();
+    return { tag: target.tagName, id: target.id, visible: target.matches(':focus-visible') &&
+      getComputedStyle(target).outlineStyle !== 'none' &&
+      bounds.top >= document.querySelector('.topbar').getBoundingClientRect().bottom && bounds.bottom <= innerHeight };
+  })()`);
+  console.log(`FOCUS Back to Study: ${JSON.stringify(returnFocus)}`);
+  await screenshot('guided-review-return-focus-320-dark');
+  await key('Tab', 'Tab', 9);
+  assert.ok(await js('document.activeElement.matches("main .button.primary:focus-visible")'), 'next Tab reaches Continue');
+  assert.equal(await js('document.activeElement.hash'), '#lesson/M03.L01/json-types');
+  console.log('PASS: first Tab after returning reaches the exact saved Continue');
+  assert.equal(await js(`document.querySelector(${JSON.stringify(reviewLink)})?.hash`), `#${reviewFirst}`);
   assert.deepEqual(await storage(), afterPractice, 'leaving a selected but unchecked review does not write');
+  assert.deepEqual(returnFocus, { tag: 'H1', id: 'study-title', visible: true }, 'Back to Study must visibly focus the Study heading');
+  console.log('PASS: keyboard Back to Study visibly focuses the Study heading without dismissing or writing');
   await openReview(reviewFirst, /PR-2308/);
   await key('Tab', 'Tab', 9);
   await key(' ', 'Space', 32, ' ');

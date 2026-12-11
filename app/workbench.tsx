@@ -134,9 +134,12 @@ export default function Workbench({
   const inGuidedView = kind === 'home' || !!pilotStep || !!review;
   const pilotNextLesson = lessons.find(l => l.id === pilotNextLessonId)!;
   const referenceSections = lesson?.sections.filter(s => !isPilot || !pilotSteps.some(step => step.id === s.id));
+  const wasReview = useRef(false);
   useEffect(() => {
     window.history.scrollRestoration = "manual";
     if (!loaded) return;
+    const returningToStudy = route === 'home' && wasReview.current;
+    wasReview.current = !!review;
     const frame = requestAnimationFrame(() => {
       if (pilotStep) {
         const target = document.getElementById(pilotFocusId ?? pilotStep.id);
@@ -151,6 +154,7 @@ export default function Workbench({
         if (isPilot) target?.focus({ preventScroll: true });
         target?.scrollIntoView({ block: 'start', behavior: 'instant' });
       } else {
+        if (returningToStudy) document.getElementById('study-title')?.focus({ preventScroll: true });
         window.scrollTo({ top: 0, behavior: 'instant' });
       }
     });
