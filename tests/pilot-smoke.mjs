@@ -399,7 +399,7 @@ try {
     await click('.pilot-reference-links li:first-child a');
     await at('lesson/M03.L01/request-envelope');
     await waitFor(() => js('!!document.querySelector("#request-envelope")'), 'technical reference');
-    await waitFor(() => js('document.activeElement.id === "request-envelope"'), 'reference section focus');
+    await waitFor(() => js('document.activeElement.matches("#request-envelope > h2")'), 'reference heading focus');
     assert.deepEqual(await js(`Array.from(document.querySelectorAll('main .lesson-section'), section => section.id)`), ['request-envelope', 'json-types', 'response-meaning', 'trace-checkpoint']);
     const microsoftBase = 'https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/';
     assert.deepEqual(await js(`Array.from(document.querySelectorAll('main .lesson-sources a'), link => link.href)`), [

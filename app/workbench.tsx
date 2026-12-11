@@ -50,6 +50,12 @@ type Props = {
   lessonQuestionCounts: Record<string,number>;
   enrichments: LessonEnrichment[];
 };
+const systemDarkQuery = '(prefers-color-scheme: dark)';
+
+function measureStudyHeader(header: HTMLElement) {
+  document.documentElement.style.setProperty('--study-header-height', `${header.getBoundingClientRect().height}px`);
+}
+
 export default function Workbench({
   modules,
   lessons,
@@ -90,16 +96,20 @@ export default function Workbench({
     window.addEventListener("hashchange", read);
     return () => window.removeEventListener("hashchange", read);
   }, [refresh]);
+  const [systemDark, setSystemDark] = useState(() => window.matchMedia(systemDarkQuery).matches);
+  const preference = state?.theme ?? 'system';
+  const theme = preference === 'system' ? (systemDark ? 'dark' : 'light') : preference;
+  const nextTheme = theme === 'dark' ? 'light' : 'dark';
   useEffect(() => {
-    const theme = state?.theme || "system";
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const apply = () =>
-      (document.documentElement.dataset.theme =
-        theme === "system" ? (media.matches ? "dark" : "light") : theme);
-    apply();
-    media.addEventListener("change", apply);
-    return () => media.removeEventListener("change", apply);
-  }, [state?.theme]);
+    const media = window.matchMedia(systemDarkQuery);
+    const update = () => setSystemDark(media.matches);
+    media.addEventListener('change', update);
+    update();
+    return () => media.removeEventListener('change', update);
+  }, []);
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
 
   const go = async (r: string) => {
     const latestAttempt = readState()?.activeAttempt;
@@ -113,6 +123,7 @@ export default function Workbench({
     }
     location.hash = encodeURI(r);
     setMobile(false);
+    if (searchOpen) setQuery('');
     setSearchOpen(false);
   };
   const [routeKind, id] = route.split("/");
@@ -133,7 +144,7 @@ export default function Workbench({
     const header = headerRef.current;
     if (!header) return;
     const root = document.documentElement;
-    const measure = () => root.style.setProperty('--study-header-height', `${header.getBoundingClientRect().height}px`);
+    const measure = () => measureStudyHeader(header);
     const observer = new ResizeObserver(measure);
     measure();
     observer.observe(header, { box: 'border-box' });
@@ -149,6 +160,8 @@ export default function Workbench({
     const returningToStudy = route === 'home' && wasReview.current;
     wasReview.current = !!review;
     const frame = requestAnimationFrame(() => {
+      // A size change can reach this frame before its ResizeObserver callback.
+      if (headerRef.current) measureStudyHeader(headerRef.current);
       if (step) {
         const target = document.getElementById(focusId ?? step.id);
         target?.focus({ preventScroll: true });
@@ -159,7 +172,8 @@ export default function Workbench({
         window.scrollTo({ top: 0, behavior: 'instant' });
       } else if (section) {
         const target = document.getElementById(section);
-        target?.focus({ preventScroll: true });
+        const heading = target?.querySelector<HTMLElement>(':scope.lesson-section > h2');
+        (heading ?? target)?.focus({ preventScroll: true });
         target?.scrollIntoView({ block: 'start', behavior: 'instant' });
       } else {
         if (returningToStudy) document.getElementById('study-title')?.focus({ preventScroll: true });
@@ -182,8 +196,8 @@ export default function Workbench({
     </button>
   );
   const results = useMemo(
-    () => searchSections(lessons, query,enrichments),
-    [lessons, query,enrichments],
+    () => searchSections(lessons, query, enrichments, guidedByLesson),
+    [lessons, query, enrichments],
   );
   const reading = state?.readingPosition;
   const savedLesson = lessons.find(l => l.id === reading?.lessonId);
@@ -341,18 +355,10 @@ export default function Workbench({
             <button
               className="button v2-theme"
               aria-label="Toggle light and dark theme"
-              onClick={() =>
-                act({
-                  type: "setTheme",
-                  theme:
-                    document.documentElement.dataset.theme === "dark"
-                      ? "light"
-                      : "dark",
-                })
-              }
+              onClick={() => act({ type: "setTheme", theme: nextTheme })}
             >
-              {state?.theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
-              <span>{state?.theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
+              {nextTheme === 'light' ? <Sun size={16} /> : <Moon size={16} />}
+              <span>{nextTheme === 'light' ? 'Light mode' : 'Dark mode'}</span>
             </button>
             <div
               className={`sync-indicator ${error ? "failed" : ""}`}
@@ -675,7 +681,6 @@ export default function Workbench({
                         <section
                           className="lesson-section"
                           id={s.id}
-                          tabIndex={-1}
                           key={s.id}
                         >
                           <div className="section-kicker">
@@ -702,7 +707,7 @@ export default function Workbench({
                               )}
                             </button>
                           </div>
-                          <h2>{s.title}</h2>
+                          <h2 tabIndex={-1}>{s.title}</h2>
                           <div
                             className="prose"
                             dangerouslySetInnerHTML={{ __html: s.html.replaceAll('<pre>','<pre tabindex="0" aria-label="Code example. Scroll horizontally when needed.">').replaceAll('<table>','<table tabindex="0">') }}

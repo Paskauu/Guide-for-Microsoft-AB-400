@@ -1,4 +1,5 @@
 import type { Lesson,LessonEnrichment } from "../content/types";
+import type { GuidedLesson } from "../content/guided-types";
 export function parseStudyRoute(hash:string){
  let route:string;try{route=decodeURIComponent(hash.replace(/^#/,'' )).replace(/\/+$/,'')||'home';}catch{return {route:'not-found',section:''};}
  if(!/^(home|path|practice|progress|session|exercise)$/.test(route)&&!/^((lesson|module|result)\/[^/]+)(\/[^/]+)?$/.test(route)&&!/^review\/[^/]+$/.test(route))return {route:'not-found',section:''};
@@ -23,10 +24,10 @@ export function plainText(html: string) {
     .replace(/\s+/g, " ")
     .trim();
 }
-export function searchSections(lessons: Lesson[], term: string,enrichments:LessonEnrichment[]=[] ) {
+export function searchSections(lessons: Lesson[], term: string, enrichments: LessonEnrichment[] = [], guides?: ReadonlyMap<string, GuidedLesson>) {
   const words = term.trim().toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return [];
-  return lessons
+  const legacy = lessons
     .flatMap((l) =>
       l.sections.flatMap((s) => {
         const enrichment=enrichments.find(e=>e.lessonId===l.id);
@@ -51,6 +52,27 @@ export function searchSections(lessons: Lesson[], term: string,enrichments:Lesso
     )
     .sort((a, b) => b.score - a.score)
     .slice(0, 30);
+  if (!guides) return legacy;
+
+  const guided = lessons.flatMap(lesson => (guides.get(lesson.id)?.steps ?? []).flatMap(step => {
+    const title = step.title.toLowerCase();
+    if (!words.every(word => title.includes(word)) || lesson.sections.some(section => section.id === step.id)) return [];
+    return [{
+      lessonId: lesson.id,
+      moduleId: lesson.moduleId,
+      lesson: lesson.title,
+      sectionId: step.id,
+      title: step.title,
+      snippet: `${plainText(step.html).slice(0, 190)}…`,
+      score: words.length,
+    }];
+  }));
+  const phrase = words.join(' ');
+  const exactTitle = (result: { title: string }) => result.title.toLowerCase() === phrase;
+  const exact = guided.filter(exactTitle);
+  // Repeated exact titles must all remain reachable, even beyond the usual 30 results.
+  if (exact.length) return legacy.some(exactTitle) ? [...legacy, ...exact] : [...exact, ...legacy];
+  return [...legacy, ...guided].slice(0, 30);
 }
 export type PayloadIssue = {
   path: string;

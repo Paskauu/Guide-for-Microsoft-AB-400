@@ -164,6 +164,7 @@
 .pilot-practice-progress ul { margin-top: 0.5rem; padding-left: 1.2rem; list-style: disc; }
 
 .v2-shell { --v2-gutter: clamp(1rem, 2.5vw, 2rem); }
+html:has(.v2-shell) { scroll-padding-top: calc(var(--study-header-height, 100px) + 0.5rem); }
 .v2-shell .workspace { margin-left: 0; }
 .v2-shell .sidebar { display: none; }
 .v2-shell .topbar {
@@ -200,7 +201,6 @@
   .pilot-steps { position: sticky; top: 6.5rem; }
 }
 @media (max-width: 760px) {
-  html:has(.v2-shell) { scroll-padding-top: calc(var(--study-header-height, 100px) + 0.5rem); }
   .v2-shell .sidebar.is-open { display: flex; }
   .v2-shell .topbar { grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem; }
   .v2-nav { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; gap: 0; }

@@ -97,7 +97,7 @@ export async function practiceJourney({ cdp, js, text, click, key, visit, at, wa
     assert.equal(await text('main .button.primary'), 'Continue lesson');
     await waitFor(() => js('scrollY === 0 && document.querySelector("main .button.primary")?.hash === "#lesson/M03.L01/json-types"'), 'Study settles at saved Continue');
     await click('main .button.primary');
-    await waitFor(() => js('location.hash === "#lesson/M03.L01/json-types" && document.activeElement.id === "json-types"'), 'Continue reaches the exact saved section');
+    await waitFor(() => js('location.hash === "#lesson/M03.L01/json-types" && document.activeElement.matches("#json-types > h2")'), 'Continue focuses the exact saved section heading');
     assert.equal(await text('#json-types h2'), 'Read objects, arrays and values in JSON');
     await visit('progress', 'Your progress & review');
     assert.deepEqual(await js(`Array.from(document.querySelectorAll('.stats-row strong'), e => e.textContent)`), ['5/80', '1/16', '1']);
