@@ -1,9 +1,10 @@
+import { pilotSteps } from './guided-pilot.ts';
 import type { Lesson, Question } from './types';
 
 const base = 'https://learn.microsoft.com/en-us/power-apps/developer/data-platform/';
 const http = { title: 'Compose HTTP requests and handle errors', url: base + 'webapi/compose-http-requests-handle-errors' };
 const create = { title: 'Create a table row using the Web API', url: base + 'webapi/create-table-row' };
-const update = { title: 'Update and delete table rows', url: base + 'webapi/update-delete-table-rows' };
+export const update = { title: 'Update and delete table rows', url: base + 'webapi/update-delete-table-rows' };
 const query = { title: 'Use OData to query data', url: base + 'webapi/query/overview' };
 const paging = { title: 'Page results using OData', url: base + 'webapi/query/page-results' };
 const metadata = { title: 'Query table definitions', url: base + 'webapi/query-metadata-web-api' };
@@ -28,6 +29,7 @@ export const lessonsM03: Lesson[] = [
     status: 'available', objectives: ['D3.2.01', 'D3.2.05', 'D2.1.03'], reviewedAt: '2026-11-23', version: 3,
     sources: [http, create, update, query],
     sections: [
+      ...pilotSteps,
       { id: 'request-envelope', title: 'Read the HTTP request', minutes: 11, pause: 'Explain the method, path, and two headers without looking at the JSON.', html: `<p>The purchasing app sends Dataverse an HTTP request to create PR-1042 for two monitors. A browser, integration worker or connector can act as the client. The URL identifies the resource, the HTTP method specifies the operation and the body supplies the proposed data. Check each part when you read the request.</p>
 <p><strong>Next in the case.</strong> M01 used an earlier version of PR-1042: two monitors at 250 plus two cables at 20, total 540. M03–M04 use a revised teaching input with no cables and two monitors at 420, total 840 in USD. The reference stays PR-1042; changed lines and prices explain the amount. We replay creation on paper to study the API, rather than sending a second live create for an existing request. Formatting, transport and approval do not silently turn 540 into 840.</p>
 <pre><code>POST https://purchasing.example.invalid/api/data/v9.2/ab_purchaserequests
