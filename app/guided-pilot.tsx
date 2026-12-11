@@ -1,11 +1,13 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ArrowRight, FileText } from 'lucide-react';
 import { pilotNextLessonId, pilotRecord, pilotStepHref, pilotSteps, pilotTitle } from '../content/guided-pilot';
+import { update as updateTableRows } from '../content/m03';
 import type { Lesson } from '../content/types';
 import './guided-pilot.css';
 
 type Step = (typeof pilotSteps)[number];
-const [exampleStep, ruleStep] = pilotSteps;
+const [exampleStep] = pilotSteps;
+const stepNumber = (index: number) => String(index + 1).padStart(2, '0');
 
 function PurchaseRecord() {
   const [after, setAfter] = useState(false);
@@ -57,35 +59,37 @@ export function StudyHome({ resume, nextLesson }: {
         </div>
         <ol>
           {pilotSteps.map((step, index) => (
-            <li key={step.id}><a href={pilotStepHref(step.id)}><span aria-hidden="true">0{index + 1}</span>{step.label}</a></li>
+            <li key={step.id}><a href={pilotStepHref(step.id)}><span aria-hidden="true">{stepNumber(index)}</span>{step.label}</a></li>
           ))}
-          <li><a href={`#lesson/${pilotNextLessonId}`}><span aria-hidden="true">03</span>Next: {nextLesson.title}</a></li>
+          <li><a href={`#lesson/${pilotNextLessonId}`}><span aria-hidden="true">{stepNumber(pilotSteps.length)}</span>Next: {nextLesson.title}</a></li>
         </ol>
       </section>
     </>
   );
 }
 
-export function GuidedPilot({ step, saved, pending, savePlace, nextLesson }: {
+export function GuidedPilot({ step, saved, pending, savePlace, nextLesson, studiedAction }: {
   step: Step;
   saved: boolean;
   pending: boolean;
   savePlace: () => void;
   nextLesson: Lesson;
+  studiedAction: ReactNode;
 }) {
   const example = step.id === exampleStep.id;
-  const updateSource = 'https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/update-delete-table-rows';
+  const stepIndex = pilotSteps.findIndex(item => item.id === step.id);
+  const nextStep = pilotSteps[stepIndex + 1];
   return (
     <div className="pilot-reader">
       <nav className="pilot-steps" aria-label="In this lesson">
         <a className="pilot-path" href="#path">← Learning path</a>
         <p className="pilot-reader-title">{pilotTitle}</p>
-        <p className="pilot-meta">Step {example ? 1 : 2} of {pilotSteps.length}</p>
+        <p className="pilot-meta">Step {stepIndex + 1} of {pilotSteps.length}</p>
         <ol>
           {pilotSteps.map((item, index) => (
             <li key={item.id}>
               <a href={pilotStepHref(item.id)} aria-current={item.id === step.id ? 'step' : undefined}>
-                <span aria-hidden="true">0{index + 1}</span>{item.label}
+                <span aria-hidden="true">{stepNumber(index)}</span>{item.label}
               </a>
             </li>
           ))}
@@ -105,6 +109,7 @@ export function GuidedPilot({ step, saved, pending, savePlace, nextLesson }: {
         ) : (
           <details className="pilot-depth">
             <summary>Read the PATCH request</summary>
+            <p>In the creation example, <code>ab_name</code> was <strong>{pilotRecord.id}</strong>. For this update exercise, the existing row is already set up with “{pilotRecord.before}” as its title. The request reference stays {pilotRecord.id}, and the row ID stays the same. This PATCH changes only the title; no other field changes in this example.</p>
             <p>Here is the same change in HTTP, the rules a client and a service use to exchange messages. The body uses JSON, a text format for named values. The authorization header is omitted from this reading example.</p>
             <pre tabIndex={0} aria-label="Example Dataverse update request"><code>{`PATCH /api/data/v9.2/ab_purchaserequests(11111111-1111-1111-1111-111111111111)
 If-Match: *
@@ -113,20 +118,22 @@ Content-Type: application/json
 ${JSON.stringify({ ab_name: pilotRecord.after })}`}</code></pre>
             <p>Leaving out a field is different from sending <code>null</code>, which can clear an optional field. Rules or automation in a real environment may change additional data.</p>
             <p><code>If-Match: *</code> prevents Dataverse from creating a missing row. It does not check a specific version; for that, use the row’s exact ETag where optimistic concurrency is supported.</p>
-            <a href={updateSource} target="_blank" rel="noreferrer">Microsoft Learn: Update and delete table rows</a>
+            <a href={updateTableRows.url} target="_blank" rel="noreferrer">Microsoft Learn: {updateTableRows.title}</a>
           </details>
         )}
         <div className="pilot-actions">
-          <a className="button primary" href={example ? pilotStepHref(ruleStep.id) : `#lesson/${nextLesson.id}`}>
-            {example ? ruleStep.label : `Next: ${nextLesson.title}`} <ArrowRight size={16} aria-hidden="true" />
+          <a className="button primary" href={nextStep ? pilotStepHref(nextStep.id) : `#lesson/${nextLesson.id}`}>
+            {nextStep ? nextStep.label : `Next: ${nextLesson.title}`} <ArrowRight size={16} aria-hidden="true" />
           </a>
           <button type="button" className="button" aria-disabled={pending || saved} onClick={() => { if (!pending && !saved) savePlace(); }}>
             {saved ? 'Place saved' : 'Save my place'}
           </button>
+          {!nextStep && studiedAction}
         </div>
         {!example && (
           <ul className="pilot-reference-links">
             <li><a href={pilotStepHref('request-envelope')}>Full technical reference and sources</a></li>
+            <li><a href="#exercise">Try the JSON exercise</a></li>
             <li><a href={pilotStepHref('lesson-check-title')}>Existing lesson check</a></li>
           </ul>
         )}

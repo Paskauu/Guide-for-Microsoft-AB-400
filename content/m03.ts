@@ -4,7 +4,7 @@ import type { Lesson, Question } from './types';
 const base = 'https://learn.microsoft.com/en-us/power-apps/developer/data-platform/';
 const http = { title: 'Compose HTTP requests and handle errors', url: base + 'webapi/compose-http-requests-handle-errors' };
 const create = { title: 'Create a table row using the Web API', url: base + 'webapi/create-table-row' };
-const update = { title: 'Update and delete table rows', url: base + 'webapi/update-delete-table-rows' };
+export const update = { title: 'Update and delete table rows', url: base + 'webapi/update-delete-table-rows' };
 const query = { title: 'Use OData to query data', url: base + 'webapi/query/overview' };
 const paging = { title: 'Page results using OData', url: base + 'webapi/query/page-results' };
 const metadata = { title: 'Query table definitions', url: base + 'webapi/query-metadata-web-api' };

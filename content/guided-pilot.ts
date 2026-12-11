@@ -2,6 +2,7 @@ import type { Section } from './types';
 
 export const pilotLessonId = 'M03.L01';
 export const pilotNextLessonId = 'M03.L02';
+export const pilotRuleId = 'update-rule';
 export const pilotTitle = 'Update one Dataverse field';
 export const pilotRecord = {
   id: 'PR-1042',
@@ -19,10 +20,10 @@ export const pilotSteps = [
     label: 'See the change',
     eyebrow: 'Worked example',
     minutes: 0,
-    html: `<p>Maya spots a typo in purchase request ${pilotRecord.id}. She sends the corrected title, “${pilotRecord.after}”, and leaves the amount and approval status out of the request.</p>`,
+    html: `<p>In this separately prepared update exercise, Maya spots a typo in purchase request ${pilotRecord.id}. She sends the corrected title, “${pilotRecord.after}”, and leaves the amount and approval status out of the request.</p>`,
   },
   {
-    id: 'update-rule',
+    id: pilotRuleId,
     title: 'Send only the fields you want to change',
     label: 'Learn the update rule',
     eyebrow: 'The update rule',

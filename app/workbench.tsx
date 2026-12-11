@@ -30,7 +30,7 @@ import ProgressTrend from './progress-trend';
 import ComparisonPractice from './comparison-practice';
 import {moduleCompletionReady} from '../lib/study-view';
 import { GuidedPilot, StudyHome } from './guided-pilot';
-import { pilotLessonId, pilotNextLessonId, pilotStepHref, pilotSteps } from '../content/guided-pilot';
+import { pilotLessonId, pilotNextLessonId, pilotRuleId, pilotStepHref, pilotSteps } from '../content/guided-pilot';
 type Coverage = {
   id: string;
   topic: string;
@@ -140,6 +140,16 @@ export default function Workbench({
   const done = state?.studiedLessonIds || [],
     completed = state?.completedModuleIds || [],
     history = state?.history || [];
+  const studied = !!lesson && done.includes(lesson.id);
+  const studiedAction = lesson && (
+    <button
+      className={pilotStep ? "button" : "button primary"}
+      disabled={pending > 0}
+      onClick={() => act({ type: "markStudied", lessonId: lesson.id, studied: !studied })}
+    >
+      {studied ? <><Check size={16} />Studied · undo</> : "Mark lesson studied"}
+    </button>
+  );
   const results = useMemo(
     () => searchSections(lessons, query,enrichments),
     [lessons, query,enrichments],
@@ -585,6 +595,7 @@ export default function Workbench({
                   pending={pending > 0}
                   savePlace={() => void act({ type: 'savePlace', lessonId: pilotLessonId, sectionId: pilotStep.id })}
                   nextLesson={pilotNextLesson}
+                  studiedAction={studiedAction}
                 />
               )}
               {kind === "lesson" && !pilotStep &&
@@ -601,7 +612,7 @@ export default function Workbench({
                         {lesson.id} · {lesson.minutes} MIN ESTIMATED
                       </p>
                       <h1>{lesson.title}</h1>
-                      {isPilot && <p className="callout neutral">Technical reference · <a href={pilotStepHref(pilotSteps[1].id)}>Return to the guided lesson</a></p>}
+                      {isPilot && <p className="callout neutral">Technical reference · <a href={pilotStepHref(pilotRuleId)}>Return to the guided lesson</a></p>}
                       <p className="lesson-outcome">{lesson.outcome}</p>
                       <div className="lesson-source-label">
                         <span className="badge green">Available lesson</span>
@@ -706,26 +717,7 @@ export default function Workbench({
                           position and knowledge-check results remain separate.
                         </p>
                         <div className="button-row">
-                          <button
-                            className="button primary"
-                            disabled={pending > 0}
-                            onClick={() =>
-                              act({
-                                type: "markStudied",
-                                lessonId: lesson.id,
-                                studied: !done.includes(lesson.id),
-                              })
-                            }
-                          >
-                            {done.includes(lesson.id) ? (
-                              <>
-                                <Check size={16} />
-                                Studied · undo
-                              </>
-                            ) : (
-                              "Mark lesson studied"
-                            )}
-                          </button>
+                          {studiedAction}
                           <button
                             className="button"
                             onClick={() => {

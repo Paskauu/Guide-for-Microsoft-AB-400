@@ -27,6 +27,7 @@
 .pilot-hero h1 span { display: block; color: var(--hero-accent); }
 .pilot-hero .pilot-lead { max-width: 35ch; margin: 0 0 1.4rem; color: var(--hero-text); font-size: 1.0625rem; line-height: 1.65; }
 .pilot-hero .button.primary { background: #dbe6ff; color: #102449; }
+:root:not([data-theme=dark]) .pilot-hero .button.primary:hover { background: var(--hero-accent); filter: none; }
 .pilot-hero .button.primary:focus-visible { outline-color: var(--hero-accent); }
 .pilot-hero .pilot-record { box-shadow: 0 16px 34px #080f2733; }
 .pilot-record {
