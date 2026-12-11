@@ -30,7 +30,8 @@ import ProgressTrend from './progress-trend';
 import ComparisonPractice from './comparison-practice';
 import {moduleCompletionReady} from '../lib/study-view';
 import { GuidedPilot, StudyHome } from './guided-pilot';
-import { pilotLessonId, pilotNextLessonId, pilotRuleId, pilotStepHref, pilotSteps } from '../content/guided-pilot';
+import { GuidedPractice, GuidedPracticeProgress } from './guided-practice';
+import { pilotLessonId, pilotNextLessonId, pilotPracticeId, pilotQuestions, pilotRuleId, pilotStepHref, pilotSteps } from '../content/guided-pilot';
 type Coverage = {
   id: string;
   topic: string;
@@ -116,7 +117,11 @@ export default function Workbench({
   const plannedLesson=modules.some(m=>m.lessons.some(l=>l.id===id));
   const kind=(routeKind==='module'&&!mod)||(routeKind==='lesson'&&!plannedLesson)?'not-found':routeKind;
   const isPilot = kind === 'lesson' && lesson?.id === pilotLessonId;
-  const pilotStep = isPilot ? (section ? pilotSteps.find(step => step.id === section) : pilotSteps[0]) : undefined;
+  const practiceQuestion = isPilot ? pilotQuestions.find(question => question.id === section) : undefined;
+  const returnQuestion = isPilot ? pilotQuestions.find(question => section === `${pilotRuleId}?from=${question.id}`) : undefined;
+  const stepId = practiceQuestion ? pilotPracticeId : returnQuestion ? pilotRuleId : section;
+  const pilotStep = isPilot ? (stepId ? pilotSteps.find(step => step.id === stepId) : pilotSteps[0]) : undefined;
+  const pilotFocusId = practiceQuestion?.id ?? returnQuestion?.ruleAnchor;
   const inGuidedView = kind === 'home' || !!pilotStep;
   const pilotNextLesson = lessons.find(l => l.id === pilotNextLessonId)!;
   const referenceSections = lesson?.sections.filter(s => !isPilot || !pilotSteps.some(step => step.id === s.id));
@@ -125,8 +130,10 @@ export default function Workbench({
     if (!loaded) return;
     const frame = requestAnimationFrame(() => {
       if (pilotStep) {
-        document.getElementById(pilotStep.id)?.focus({ preventScroll: true });
-        window.scrollTo({ top: 0, behavior: 'instant' });
+        const target = document.getElementById(pilotFocusId ?? pilotStep.id);
+        target?.focus({ preventScroll: true });
+        if (pilotFocusId) target?.scrollIntoView({ block: 'start', behavior: 'instant' });
+        else window.scrollTo({ top: 0, behavior: 'instant' });
       } else if (section) {
         const target = document.getElementById(section);
         if (isPilot) target?.focus({ preventScroll: true });
@@ -136,7 +143,7 @@ export default function Workbench({
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [route, section, pilotStep, isPilot, loaded]);
+  }, [route, section, pilotStep, pilotFocusId, isPilot, loaded]);
   const done = state?.studiedLessonIds || [],
     completed = state?.completedModuleIds || [],
     history = state?.history || [];
@@ -596,6 +603,9 @@ export default function Workbench({
                   savePlace={() => void act({ type: 'savePlace', lessonId: pilotLessonId, sectionId: pilotStep.id })}
                   nextLesson={pilotNextLesson}
                   studiedAction={studiedAction}
+                  returnQuestion={returnQuestion}
+                  practice={<GuidedPractice checks={state.guidedChecks} pending={pending > 0}
+                    check={(questionId, optionId) => void act({ type: 'checkGuided', questionId, optionId })} />}
                 />
               )}
               {kind === "lesson" && !pilotStep &&
@@ -839,6 +849,7 @@ export default function Workbench({
                       <span>Finished assessments</span>
                     </div>
                   </div>
+                  <GuidedPracticeProgress checks={state.guidedChecks} />
                   <ProgressTrend history={history} go={go}/>
                   <div className="section-heading">
                     <h2>Latest result by topic</h2>

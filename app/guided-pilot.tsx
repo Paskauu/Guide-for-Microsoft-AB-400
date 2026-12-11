@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { ArrowRight, FileText } from 'lucide-react';
-import { pilotNextLessonId, pilotRecord, pilotStepHref, pilotSteps, pilotTitle } from '../content/guided-pilot';
+import { pilotNextLessonId, pilotQuestions, pilotRecord, pilotRuleId, pilotStepHref, pilotSteps, pilotTitle } from '../content/guided-pilot';
 import { update as updateTableRows } from '../content/m03';
 import type { Lesson } from '../content/types';
 import './guided-pilot.css';
@@ -68,15 +68,18 @@ export function StudyHome({ resume, nextLesson }: {
   );
 }
 
-export function GuidedPilot({ step, saved, pending, savePlace, nextLesson, studiedAction }: {
+export function GuidedPilot({ step, saved, pending, savePlace, nextLesson, studiedAction, practice, returnQuestion }: {
   step: Step;
   saved: boolean;
   pending: boolean;
   savePlace: () => void;
   nextLesson: Lesson;
   studiedAction: ReactNode;
+  practice: ReactNode;
+  returnQuestion?: (typeof pilotQuestions)[number];
 }) {
   const example = step.id === exampleStep.id;
+  const rule = step.id === pilotRuleId;
   const stepIndex = pilotSteps.findIndex(item => item.id === step.id);
   const nextStep = pilotSteps[stepIndex + 1];
   return (
@@ -101,12 +104,15 @@ export function GuidedPilot({ step, saved, pending, savePlace, nextLesson, studi
           <h1 id={step.id} tabIndex={-1}>{step.title}</h1>
         </header>
         <div className="pilot-copy" dangerouslySetInnerHTML={{ __html: step.html }} />
+        {returnQuestion && (
+          <p><a href={pilotStepHref(returnQuestion.id)}>Back to question {pilotQuestions.indexOf(returnQuestion) + 1}</a></p>
+        )}
         {example ? (
           <>
             <PurchaseRecord />
             <p>Dataverse saves the new title on the same record. The amount and approval status stay as they were.</p>
           </>
-        ) : (
+        ) : rule ? (
           <details className="pilot-depth">
             <summary>Read the PATCH request</summary>
             <p>In the creation example, <code>ab_name</code> was <strong>{pilotRecord.id}</strong>. For this update exercise, the existing row is already set up with “{pilotRecord.before}” as its title. The request reference stays {pilotRecord.id}, and the row ID stays the same. This PATCH changes only the title; no other field changes in this example.</p>
@@ -120,15 +126,16 @@ ${JSON.stringify({ ab_name: pilotRecord.after })}`}</code></pre>
             <p><code>If-Match: *</code> prevents Dataverse from creating a missing row. It does not check a specific version; for that, use the row’s exact ETag where optimistic concurrency is supported.</p>
             <a href={updateTableRows.url} target="_blank" rel="noreferrer">Microsoft Learn: {updateTableRows.title}</a>
           </details>
-        )}
+        ) : practice}
         <div className="pilot-actions">
           <a className="button primary" href={nextStep ? pilotStepHref(nextStep.id) : `#lesson/${nextLesson.id}`}>
             {nextStep ? nextStep.label : `Next: ${nextLesson.title}`} <ArrowRight size={16} aria-hidden="true" />
           </a>
+          {rule && <a className="button" href={`#lesson/${nextLesson.id}`}>Skip practice: {nextLesson.title}</a>}
           <button type="button" className="button" aria-disabled={pending || saved} onClick={() => { if (!pending && !saved) savePlace(); }}>
             {saved ? 'Place saved' : 'Save my place'}
           </button>
-          {!nextStep && studiedAction}
+          {!example && studiedAction}
         </div>
         {!example && (
           <ul className="pilot-reference-links">

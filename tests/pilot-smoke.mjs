@@ -6,11 +6,12 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { preview } from 'vite';
+import { practiceJourney } from './practice-review-journey.mjs';
 
 // Run after npm run build. PILOT_DIST selects a pinned build for focused replay.
 // Override CHROME_PATH outside the default Windows install.
 const mode = process.argv[2] ?? 'smoke';
-assert.ok(['smoke', 'contrast', 'baseline-contrast', 'progression', 'baseline-progression', 'check-control', 'example', 'baseline-example'].includes(mode), `Unknown smoke case: ${mode}`);
+assert.ok(['smoke', 'contrast', 'baseline-contrast', 'progression', 'baseline-progression', 'check-control', 'example', 'baseline-example', 'practice'].includes(mode), `Unknown smoke case: ${mode}`);
 const chromePath = process.env.CHROME_PATH ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const profile = await mkdtemp(join(process.env.TMPDIR || tmpdir(), 'ab400-pilot-'));
 const base = '/Guide-for-Microsoft-AB-400/';
@@ -116,6 +117,7 @@ try {
   const after = '.pilot-toggle button:last-child';
   const record = () => js(`Array.from(document.querySelectorAll('.pilot-record dd'), field => field.innerText.trim())`);
   const rule = 'lesson/M03.L01/update-rule';
+  const practiceStep = 'lesson/M03.L01/guided-practice';
   const ruleTitle = 'Send only the fields you want to change';
   const officialUpdate = 'https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/update-delete-table-rows';
   const themeButton = 'button[aria-label="Toggle light and dark theme"]';
@@ -215,11 +217,11 @@ try {
       await waitFor(async () => (await text('main h1')) === ruleTitle, 'default guided path reaches the rule');
       const controls = { exercise: await text(exercise) ?? null, mark: await text(mark) ?? null };
       console.log('Default guided progression controls:', controls);
-      await click(start);
+      await click('.pilot-actions a[href="#lesson/M03.L02"]');
       await at('lesson/M03.L02');
       await waitFor(async () => (await text('main h1')) === 'Dataverse Web API operations and metadata', 'Next works before marking studied');
       assert.equal(await storedStudied(), false, 'Next does not mark M03.L01 studied');
-      console.log('PASS: Next reaches M03.L02 without marking M03.L01');
+      console.log('PASS: Skip practice reaches M03.L02 without marking M03.L01');
       assert.deepEqual(controls, { exercise: 'Try the JSON exercise', mark: 'Mark lesson studied' }, 'default progression must surface both legacy actions');
       await visit(rule, ruleTitle);
     }
@@ -284,7 +286,8 @@ try {
     console.log(`PASS: ${baseline ? 'baseline published create and version note' : 'published create and separate guided update state'}`);
   }
 
-  if (mode === 'smoke') await smoke();
+  if (mode === 'practice') await practiceJourney({ cdp, js, text, click, key, visit, at, waitFor, reload, viewport, screenshot });
+  else if (mode === 'smoke') await smoke();
   else if (mode.endsWith('contrast')) await checkContrast(mode.startsWith('baseline-'));
   else if (mode.endsWith('progression')) await checkProgression(mode.startsWith('baseline-'));
   else if (mode === 'check-control') await checkLessonCheck();
@@ -294,7 +297,7 @@ try {
   async function smoke() {
     assert.match(await text(start), /^Start lesson\b/, 'Fresh Study must offer a Start action');
     assert.equal(await js(`document.querySelectorAll(${JSON.stringify(start)}).length`), 1);
-    assert.deepEqual(await js(`Array.from(document.querySelectorAll('main ol li a'), a => a.innerText.replace(/^[0-9]+/, '').trim())`), ['See the change', 'Learn the update rule', 'Next: Dataverse Web API operations and metadata']);
+    assert.deepEqual(await js(`Array.from(document.querySelectorAll('main ol li a'), a => a.innerText.replace(/^[0-9]+/, '').trim())`), ['See the change', 'Learn the update rule', 'Practice the update', 'Next: Dataverse Web API operations and metadata']);
     assert.doesNotMatch(await text('main'), /lessons studied|finished attempts/i);
     assert.ok(await js(`(() => {
       const lead = document.querySelector('.pilot-lead');
@@ -317,7 +320,7 @@ try {
     await at('lesson/M03.L01/see-the-change');
     await waitFor(async () => (await text('main h1')) === 'See what Maya changes', 'worked example');
     await waitFor(() => js('document.activeElement.id === "see-the-change"'), 'worked-example heading focus');
-    assert.match(await text('.pilot-steps'), /Step 1 of 2/);
+    assert.match(await text('.pilot-steps'), /Step 1 of 3/);
     assert.match(await text('main [aria-current="step"]'), /See the change/);
     assert.doesNotMatch(await text('main'), /\bPATCH\b|204 No Content/);
     console.log('PASS: Study entry, roadmap, keyboard Start into M03.L01');
@@ -338,7 +341,7 @@ try {
     await click(start);
     await at(rule);
     await waitFor(() => js('document.activeElement.id === "update-rule"'), 'rule heading focus');
-    assert.match(await text('.pilot-steps'), /Step 2 of 2/);
+    assert.match(await text('.pilot-steps'), /Step 2 of 3/);
     assert.match(await text('main [aria-current="step"]'), /Learn the update rule/);
     assert.match(await text('main'), /leave out keeps its stored value.*PATCH.*204 No Content.*no body.*does not mean a manager approved/s);
     assert.equal(await js('document.querySelector("main details").open'), false);
@@ -377,6 +380,9 @@ try {
     console.log('PASS: legacy hashes and all four sources; visits and reload preserve the saved guided section');
 
     await click(start);
+    await at(practiceStep);
+    await waitFor(() => js('document.activeElement.id === "guided-practice"'), 'practice heading focus');
+    await click(start);
     await at('lesson/M03.L02');
     await waitFor(async () => (await text('main h1')) === 'Dataverse Web API operations and metadata', 'real next lesson');
     await click('button[aria-label="Search the curriculum"]');
@@ -394,6 +400,7 @@ try {
         for (const [route, name, title] of [
           ['home', 'study', 'Update one'],
           ['lesson/M03.L01/see-the-change', 'example', 'See what Maya changes'],
+          [practiceStep, 'practice', 'Practice the update'],
           [rule, 'rule', ruleTitle],
         ]) {
           await cdp('Page.navigate', { url: `${url}#${route}` });
