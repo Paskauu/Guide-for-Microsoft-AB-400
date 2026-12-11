@@ -1,4 +1,5 @@
 import type { Lesson, Question } from '../content/types';
+import { pilotQuestions } from '../content/guided-pilot.ts';
 import type { ActiveAttempt, FinishedAttempt, PublicState, CompactPublicState, StudyAction, StudyState, TopicResult } from './types';
 import {attemptSummary} from './study-view.ts';
 
@@ -84,6 +85,13 @@ export function applyAction(previous:StudyState,action:StudyAction,ctx:ActionCon
       if(required.length!==5||required.some(lesson=>!state.studiedLessonIds.includes(lesson.id)))throw new StudyError('Mark all five lessons studied before completing the module.');
       if(!state.history.some(item=>item.mode==='module'&&item.moduleIds.length===1&&item.moduleIds[0]===action.moduleId&&item.questions.every(q=>item.answers[q.id])))throw new StudyError('Finish the module assessment with every question answered first.');
       if(!state.completedModuleIds.includes(action.moduleId))state.completedModuleIds.push(action.moduleId);break;
+    }
+    case 'checkGuided':{
+      const question=pilotQuestions.find(item=>item.id===action.questionId);
+      if(!question||!question.options.some(option=>option.id===action.optionId))throw new StudyError('Unknown guided practice choice.');
+      if(state.guidedChecks?.[question.id])return previous;
+      (state.guidedChecks??={})[question.id]={optionId:action.optionId,checkedAt:ctx.now};
+      break;
     }
     case 'start':{
       if(state.activeAttempt)throw new StudyError('Finish the current assessment before starting another.');

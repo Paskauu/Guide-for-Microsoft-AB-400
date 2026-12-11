@@ -12,10 +12,12 @@ export type ActiveAttempt = {
 export type FinishedAttempt = Omit<ActiveAttempt, 'running' | 'runningSince' | 'leaseUntil' | 'controlToken' | 'ownerClientId'> & {
   finishedAt: number; correct: number; total: number; percent: number; hintsUsed: number;
 };
+export type GuidedChecks = Record<string, { optionId: string; checkedAt: number }>;
 export type StudyState = {
   revision: number; theme: Theme; studiedLessonIds: string[];
   readingPosition: {lessonId: string; sectionId: string} | null;
   completedModuleIds: string[]; activeAttempt: ActiveAttempt | null; history: FinishedAttempt[];
+  guidedChecks?: GuidedChecks;
 };
 export type PublicQuestion = Omit<Question, 'correctOption' | 'options' | 'hints'> & {
   correctOption?: string; options: {id: string; text: string; explanation?: string}[];
@@ -36,6 +38,7 @@ export type StudyAction =
   | {type:'markStudied'; lessonId:string; studied:boolean}
   | {type:'savePlace'; lessonId:string; sectionId:string}
   | {type:'completeModule'; moduleId:string}
+  | {type:'checkGuided'; questionId:string; optionId:string}
   | {type:'start'; mode:'lesson'|'module'|'mock'; moduleIds:string[]; lessonId?:string; count?:number; durationMinutes?:number|null}
   | {type:'answer'; questionId:string; optionId:string}
   | {type:'hint'; questionId:string}

@@ -99,6 +99,16 @@
 .pilot-depth summary { padding: 0.65rem 0; color: var(--blue); font-weight: 650; cursor: pointer; }
 .pilot-depth[open] { padding-bottom: 0.75rem; }
 .pilot-depth pre { margin: 0 0 1rem; overflow: auto; padding: 0.75rem; background: var(--code); color: #eef4fb; border-radius: 0.375rem; font-size: 0.8125rem; }
+.pilot-question { border-top: 1px solid var(--line); padding: 1rem 0; }
+.pilot-question h2, .pilot-practice-progress h2 { margin: 0.35rem 0 0.75rem; font-size: 1.125rem; font-weight: 650; }
+.pilot-question .answer-option { font-size: 0.9375rem; }
+.pilot-question .answer-option > input { position: static; opacity: 1; flex: none; width: 1rem; height: 1rem; accent-color: var(--blue); }
+.pilot-question .button { min-height: 2.75rem; }
+.pilot-question .button[aria-disabled="true"] { color: var(--soft); cursor: default; }
+.pilot-check-feedback { margin-top: 0.75rem; padding: 0.75rem; background: var(--blue-soft); border-inline-start: 3px solid var(--blue); }
+.pilot-question a { display: inline-block; padding-block: 0.5rem; }
+.pilot-practice-progress { margin: 1.25rem 0; padding: 1rem; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--surface); }
+.pilot-practice-progress p { margin: 0.25rem 0; }
 .pilot-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; border-top: 1px solid var(--line); padding-top: 1rem; margin-top: 1.25rem; }
 .pilot-hero .button, .pilot-actions .button { min-height: 2.75rem; }
 .pilot-actions .button { text-align: start; white-space: normal; }
